@@ -58,6 +58,11 @@
               {% if form.password.errors %}
                 <div class="invalid-feedback small">{{ form.password.errors.0 }}</div>
               {% endif %}
+              <div class="text-end mt-1">
+                <a href="{% url 'contas:password_reset' %}" class="small text-muted text-decoration-none">
+                  Esqueci minha senha?
+                </a>
+              </div>
             </div>
 
             <!-- Botão Entrar -->

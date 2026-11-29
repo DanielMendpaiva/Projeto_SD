@@ -12,5 +12,6 @@ admin.site.index_title = 'Painel de Gestão'
 urlpatterns = [
     path('', include('transporte.urls')),
     path('', include('contas.urls')),
+    path('', include('reservas.urls')),
     path('admin/', admin.site.urls),
 ]

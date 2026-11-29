@@ -16,7 +16,7 @@
             <p class="text-muted small">Crie sua conta para consultar itinerários e reservar passagens.</p>
           </div>
 
-          <form method="post" novalidate>
+          <form method="post" autocomplete="off" novalidate>
             {% csrf_token %}
 
             {% if form.non_field_errors %}
@@ -54,7 +54,7 @@
 
           <div class="text-center mt-4 pt-3 border-top">
             <span class="small text-muted">Já possui uma conta?</span>
-            <a href="/admin/" class="small text-rotaalt fw-semibold text-decoration-none ms-1">Acessar Admin</a>
+            <a href="{% url 'contas:login' %}" class="small text-rotaalt fw-semibold text-decoration-none ms-1">Fazer Login</a>
           </div>
         </div>
       </div>
@@ -63,13 +63,3 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
-<script>
-  // Adiciona a classe 'form-control' do Bootstrap em todos os inputs automaticamente
-  document.querySelectorAll('form input').forEach(function(input) {
-    if (input.type !== 'checkbox' && input.type !== 'radio') {
-      input.classList.add('form-control');
-    }
-  });
-</script>
-{% endblock %}
