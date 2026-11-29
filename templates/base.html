@@ -56,6 +56,13 @@
               <i class="bi bi-signpost-split me-1"></i>Viagens & Rotas
             </a>
           </li>
+          {% if user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'reservas:minhas_reservas' %}">
+              <i class="bi bi-ticket-perforated me-1"></i>Minhas Reservas
+            </a>
+          </li>
+          {% endif %}
         </ul>
 
         <div class="d-flex align-items-center gap-2">
@@ -116,10 +123,9 @@
   <!-- Rodapé Global -->
   <footer class="bg-dark text-white-50 py-4 mt-auto">
     <div class="container text-center">
-      <div class="mb-2">
+      <div>
         <span class="fw-bold text-white">RotaAlt</span> — Sistema de Gestão de Transporte Alternativo
       </div>
-      <small>Desenvolvido para a disciplina de Sistemas Distribuídos (CCMP0054) &middot; UNIVASF</small>
     </div>
   </footer>
 

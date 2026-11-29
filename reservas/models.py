@@ -42,6 +42,10 @@ class Reserva(models.Model):
         nome = self.passageiro.get_full_name() or self.passageiro.username
         return f'Reserva #{self.pk} - {nome}'
 
+    @property
+    def valor_total(self):
+        return self.quantidade_vagas * self.viagem.preco
+
 
 class Avaliacao(models.Model):
     """Avaliação de uma viagem realizada por um passageiro."""

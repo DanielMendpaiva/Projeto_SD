@@ -117,8 +117,7 @@
 
           <div class="d-grid gap-2">
             {% if viagem.vagas_disponiveis > 0 %}
-              <!-- Quando fizermos a tela de reserva, apontaremos este botao para ela -->
-              <a href="#" class="btn btn-rotaalt py-2 fw-semibold">
+              <a href="{% url 'reservas:reservar_viagem' viagem.id %}" class="btn btn-rotaalt py-2 fw-semibold">
                 <i class="bi bi-ticket-perforated me-1"></i> Reservar Assento
               </a>
             {% else %}

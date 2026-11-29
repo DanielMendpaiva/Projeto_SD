@@ -39,19 +39,28 @@ def limpar_banco():
 
 
 def criar_superusuario():
-    """Cria o superusuário admin."""
-    if not User.objects.filter(username='admin').exists():
-        admin_user = User.objects.create_superuser(
-            username='admin',
-            email='admin@rotaalt.com',
-            password='admin123',
-            first_name='Administrador',
-            last_name='RotaAlt'
-        )
-        Perfil.objects.create(usuario=admin_user, tipo='gestor')
+    """Cria ou garante o superusuário admin e seu perfil."""
+    admin_user, created = User.objects.get_or_create(
+        username='admin',
+        defaults={
+            'email': 'admin@rotaalt.com',
+            'first_name': 'Administrador',
+            'last_name': 'RotaAlt',
+            'is_staff': True,
+            'is_superuser': True,
+            'is_active': True,
+        }
+    )
+    admin_user.is_staff = True
+    admin_user.is_superuser = True
+    admin_user.is_active = True
+    admin_user.set_password('admin123')
+    admin_user.save()
+    Perfil.objects.get_or_create(usuario=admin_user, defaults={'tipo': 'gestor'})
+    if created:
         print('Superusuário criado: admin / admin123')
     else:
-        print('Superusuário já existe.')
+        print('Superusuário atualizado: admin / admin123')
 
 
 # Usuários pré-configurados com credenciais fáceis para testes e apresentações

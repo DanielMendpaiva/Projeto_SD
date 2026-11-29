@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block titulo %}Reservar Vagas - RotaAlt{% endblock %}
+
+{% block conteudo %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+      <div class="mb-3">
+        <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="btn btn-outline-rotaalt btn-sm">
+          <i class="bi bi-arrow-left me-1"></i>Voltar
+        </a>
+      </div>
+
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+          <h4 class="mb-0 text-rotaalt fw-bold">
+            <i class="bi bi-ticket-perforated me-2"></i>Reservar Vagas
+          </h4>
+        </div>
+
+        <div class="card-body p-4">
+          <!-- Resumo da Viagem -->
+          <div class="bg-light rounded p-3 mb-4 border">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-secondary">{{ viagem.rota.operador.sigla }}</span>
+              <span class="text-muted small">
+                <i class="bi bi-calendar-event me-1"></i>
+                {{ viagem.data_hora_saida|date:"d/m/Y" }} às {{ viagem.data_hora_saida|date:"H:i" }}
+              </span>
+            </div>
+
+            <h5 class="fw-bold mb-3">{{ viagem.rota.nome }}</h5>
+
+            <div class="row text-center g-2">
+              <div class="col-6">
+                <div class="p-2 bg-white rounded border">
+                  <small class="text-muted d-block">Tarifa Unitária</small>
+                  <strong class="text-rotaalt fs-5">R$ {{ viagem.preco }}</strong>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="p-2 bg-white rounded border">
+                  <small class="text-muted d-block">Vagas Disponíveis</small>
+                  <strong class="fs-5">{{ viagem.vagas_disponiveis }}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formulário de Reserva -->
+          <form method="post">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label for="{{ form.quantidade_vagas.id_for_label }}" class="form-label fw-semibold">
+                Quantidade de Vagas
+              </label>
+              {{ form.quantidade_vagas }}
+              {% if form.quantidade_vagas.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.quantidade_vagas.errors }}
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- Resumo do Valor Total -->
+            <div class="alert alert-light border d-flex justify-content-between align-items-center mb-4">
+              <span class="fw-semibold">Valor Total Estimado:</span>
+              <span id="valor-total" class="fs-4 fw-bold text-rotaalt">R$ {{ viagem.preco }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="btn btn-outline-rotaalt">
+                Voltar
+              </a>
+              <button type="submit" class="btn btn-rotaalt px-4">
+                <i class="bi bi-check-circle me-1"></i>Confirmar Reserva
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const inputQuantidade = document.getElementById("{{ form.quantidade_vagas.id_for_label }}");
+    const valorTotalEl = document.getElementById("valor-total");
+    const precoUnitario = parseFloat("{{ viagem.preco }}".replace(",", ".")) || 0;
+
+    function atualizarTotal() {
+      const quantidade = parseInt(inputQuantidade.value, 10);
+      const qtdValida = isNaN(quantidade) || quantidade < 1 ? 0 : quantidade;
+      const total = qtdValida * precoUnitario;
+      valorTotalEl.textContent = "R$ " + total.toFixed(2).replace(".", ",");
+    }
+
+    if (inputQuantidade && valorTotalEl) {
+      inputQuantidade.addEventListener("input", atualizarTotal);
+      atualizarTotal();
+    }
+  });
+</script>
+{% endblock %}
