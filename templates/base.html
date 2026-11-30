@@ -45,7 +45,7 @@
           </li>
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'lista_viagens' or request.resolver_match.url_name == 'detalhe_viagem' %}active{% endif %}" href="{% url 'transporte:lista_viagens' %}">
-              <i class="bi bi-signpost-split me-1"></i>Viagens &amp; Rotas
+              <i class="bi bi-signpost-split me-1"></i>Viagens e Rotas
             </a>
           </li>
           {% if user.is_authenticated %}
@@ -127,7 +127,7 @@
 
         <nav class="d-flex flex-wrap gap-3" aria-label="Links do rodapé">
           <a href="{% url 'transporte:home' %}">Início</a>
-          <a href="{% url 'transporte:lista_viagens' %}">Viagens &amp; Rotas</a>
+          <a href="{% url 'transporte:lista_viagens' %}">Viagens e Rotas</a>
           {% if user.is_authenticated %}
             <a href="{% url 'reservas:minhas_reservas' %}">Minhas Reservas</a>
           {% else %}
