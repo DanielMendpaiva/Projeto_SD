@@ -7,33 +7,53 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Detecta execução no Google Cloud Run
+
+def _read_secret(env_var: str, default: str = '') -> str:
+    """Lê um segredo montado em arquivo via Docker Secrets, se existir."""
+    secret_path = os.environ.get(env_var, '').strip()
+    if secret_path and os.path.isfile(secret_path):
+        with open(secret_path, 'r', encoding='utf-8') as f:
+            return f.read().strip()
+    return default
+
+
+# Detecta ambiente de produção (Docker Compose / Cloud VM) ou Cloud Run
 IS_CLOUD_RUN = bool(os.environ.get('K_SERVICE'))
+IS_PRODUCTION = os.environ.get('IS_PRODUCTION', 'False').lower() in ('1', 'true', 't', 'yes', 'y')
+DOMAIN_NAME = os.environ.get('DOMAIN_NAME', '').strip()
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-r0t4alt-k3y-s3cr3t4-d3v-0nly-ch4ng3-1n-pr0duct10n',
+SECRET_KEY = (
+    _read_secret('SECRET_KEY_FILE')
+    or os.environ.get('DJANGO_SECRET_KEY')
+    or 'django-insecure-r0t4alt-k3y-s3cr3t4-d3v-0nly-ch4ng3-1n-pr0duct10n'
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get(
     'DJANGO_DEBUG',
-    'False' if IS_CLOUD_RUN else 'True',
-).lower() in ('1', 'true', 'yes')
+    'False' if (IS_PRODUCTION or IS_CLOUD_RUN) else 'True',
+).lower() in ('1', 'true', 't', 'yes', 'y')
 
+_default_allowed_hosts = (
+    f'{DOMAIN_NAME},www.{DOMAIN_NAME},api.{DOMAIN_NAME},adm.{DOMAIN_NAME},status.{DOMAIN_NAME},localhost,127.0.0.1'
+    if DOMAIN_NAME
+    else '*'
+)
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',')
+    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', _default_allowed_hosts).split(',')
     if host.strip()
 ]
 
+_default_csrf_origins = (
+    f'https://{DOMAIN_NAME},https://www.{DOMAIN_NAME},https://api.{DOMAIN_NAME},https://status.{DOMAIN_NAME},https://*.run.app'
+    if DOMAIN_NAME
+    else 'https://*.run.app'
+)
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in os.environ.get(
-        'DJANGO_CSRF_TRUSTED_ORIGINS',
-        'https://*.run.app',
-    ).split(',')
+    for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', _default_csrf_origins).split(',')
     if origin.strip()
 ]
 
@@ -84,11 +104,22 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'rotaalt.wsgi.application'
 
-# Database: usa DATABASE_URL (Cloud SQL / PostgreSQL) quando definido, senão SQLite
+# Database: usa DATABASE_URL, variáveis do container PostgreSQL ou SQLite local
 if os.environ.get('DATABASE_URL'):
     import dj_database_url
     DATABASES = {
         'default': dj_database_url.config(conn_max_age=600),
+    }
+elif os.environ.get('PG_APP_USER') or os.environ.get('PG_HOST'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('POSTGRES_DB', 'rotaalt'),
+            'USER': os.environ.get('PG_APP_USER', 'rotaalt'),
+            'PASSWORD': _read_secret('PG_APP_PASSWORD_FILE') or os.environ.get('PG_APP_PASSWORD', ''),
+            'HOST': os.environ.get('PG_HOST', 'rotaalt_db'),
+            'PORT': os.environ.get('PG_PORT', '5432'),
+        }
     }
 else:
     DATABASES = {
@@ -131,6 +162,15 @@ LOGIN_URL = 'contas:login'
 LOGIN_REDIRECT_URL = 'transporte:home'
 LOGOUT_REDIRECT_URL = 'transporte:home'
 
-# Configuração de e-mail para desenvolvimento (exibe no terminal)
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = 'noreply@rotaalt.com'
+# Configuração de e-mail: usa SMTP se EMAIL_HOST estiver definido, senão exibe no terminal
+if os.environ.get('EMAIL_HOST'):
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_HOST = os.environ['EMAIL_HOST']
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+    EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('1', 'true', 't', 'yes', 'y')
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = _read_secret('EMAIL_HOST_PASSWORD_FILE') or os.environ.get('EMAIL_HOST_PASSWORD', '')
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@rotaalt.com')

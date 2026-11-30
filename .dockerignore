@@ -13,6 +13,11 @@ __pycache__/
 .vscode/
 .vagrant/
 .gcp-deploy/
+.data/
+data/
+infra/secrets/
+proxy/
+ssl/
 
 # Materiais auxiliares, docs e credenciais locais
 Material/
