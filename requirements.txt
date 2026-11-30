@@ -3,3 +3,7 @@ Django>=4.2,<5.0
 
 # Biblioteca para gerar dados ficticios realistas no banco de dados (usada no populate.py)
 Faker>=19.0
+
+# API REST e conexão com PostgreSQL
+djangorestframework>=3.15,<4.0
+psycopg[binary]>=3.1,<4.0

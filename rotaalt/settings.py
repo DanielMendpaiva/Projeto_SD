@@ -2,6 +2,7 @@
 Configurações do Django para o projeto RotaAlt.
 """
 from pathlib import Path
+import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -26,6 +27,7 @@ INSTALLED_APPS = [
     'contas',
     'transporte',
     'reservas',
+    'rest_framework',
 ]
 
 MIDDLEWARE = [
@@ -58,13 +60,27 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'rotaalt.wsgi.application'
 
-# Database
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# Banco: PostgreSQL em Docker por padrão. SQLite pode ser reativado
+# explicitamente com DATABASE_ENGINE=sqlite para desenvolvimento offline.
+if os.environ.get('DATABASE_ENGINE', 'postgresql').lower() == 'sqlite':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.environ.get('SQLITE_PATH', str(BASE_DIR / 'db.sqlite3')),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('POSTGRES_DB', 'rotaalt'),
+            'USER': os.environ.get('PG_APP_USER', 'rotaalt'),
+            'PASSWORD': os.environ.get('PG_APP_PASSWORD', 'rotaalt_dev'),
+            'HOST': os.environ.get('PG_HOST', '127.0.0.1'),
+            'PORT': os.environ.get('PG_PORT', '5432'),
+            'CONN_MAX_AGE': 60,
+        }
+    }
 
 # Password validation (vazio para permitir senhas simples nos testes)
 AUTH_PASSWORD_VALIDATORS = []

@@ -10,6 +10,7 @@ admin.site.site_title = 'RotaAlt Admin'
 admin.site.index_title = 'Painel de Gestão'
 
 urlpatterns = [
+    path('api/v1/', include('transporte.api_urls')),
     path('', include('transporte.urls')),
     path('', include('contas.urls')),
     path('', include('reservas.urls')),
