@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block titulo %}Reservar Vagas - RotaAlt{% endblock %}
+
+{% block conteudo %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+      <div class="mb-3">
+        <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="btn btn-outline-ink btn-sm">
+          <i class="bi bi-arrow-left me-1"></i>Voltar aos detalhes
+        </a>
+      </div>
+
+      <div class="card shadow-sm border-0 overflow-hidden">
+        <div class="card-header py-3 px-4">
+          <h1 class="h4 mb-0 d-flex align-items-center gap-2">
+            <i class="bi bi-ticket-perforated text-rotaalt"></i>
+            <span>Reservar Vagas</span>
+          </h1>
+        </div>
+
+        <div class="card-body p-4">
+          <!-- Resumo da Viagem -->
+          <div class="ra-info-tile mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <span class="ra-badge ra-badge-coop">{{ viagem.rota.operador.sigla }}</span>
+              <span class="ra-time-pill">
+                <i class="bi bi-calendar-event text-rotaalt"></i>
+                {{ viagem.data_hora_saida|date:"d/m/Y" }} às {{ viagem.data_hora_saida|date:"H:i" }}
+              </span>
+            </div>
+
+            <h2 class="h5 fw-bold mb-3">{{ viagem.rota.nome }}</h2>
+
+            <div class="row text-center g-2">
+              <div class="col-6">
+                <div class="p-2 bg-white rounded-3 border">
+                  <small class="text-muted d-block">Tarifa Unitária</small>
+                  <strong class="text-rotaalt fs-5 ra-tabular">R$ {{ viagem.preco }}</strong>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="p-2 bg-white rounded-3 border">
+                  <small class="text-muted d-block">Vagas Disponíveis</small>
+                  <strong class="fs-5 ra-tabular">{{ viagem.vagas_disponiveis }}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formulário de Reserva -->
+          <form method="post">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="alert ra-alert alert-danger small mb-3">
+                {{ form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            <div class="mb-4">
+              <label for="{{ form.quantidade_vagas.id_for_label }}" class="form-label">
+                Quantidade de Vagas
+              </label>
+              <div class="ra-qty-stepper">
+                <button type="button" class="ra-qty-btn" id="btn-qty-minus" aria-label="Diminuir vagas">
+                  <i class="bi bi-dash-lg"></i>
+                </button>
+                <div class="flex-grow-1">
+                  {{ form.quantidade_vagas }}
+                </div>
+                <button type="button" class="ra-qty-btn" id="btn-qty-plus" aria-label="Aumentar vagas">
+                  <i class="bi bi-plus-lg"></i>
+                </button>
+              </div>
+              {% if form.quantidade_vagas.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.quantidade_vagas.errors }}
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- Resumo do Valor Total -->
+            <div class="ra-total-box d-flex justify-content-between align-items-center mb-4">
+              <div>
+                <div class="fw-semibold text-dark">Valor Total Estimado</div>
+                <small class="text-muted">Pagamento direto com a cooperativa/motorista</small>
+              </div>
+              <span id="valor-total" class="fs-4 fw-extrabold ra-tabular" style="color: var(--ra-green-700);">
+                R$ {{ viagem.preco }}
+              </span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="btn btn-outline-ink">
+                Cancelar
+              </a>
+              <button type="submit" class="btn btn-rotaalt px-4 py-2">
+                <i class="bi bi-check-circle me-1"></i>Confirmar Reserva
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const inputQuantidade = document.getElementById("{{ form.quantidade_vagas.id_for_label }}");
+    const valorTotalEl = document.getElementById("valor-total");
+    const btnMinus = document.getElementById("btn-qty-minus");
+    const btnPlus = document.getElementById("btn-qty-plus");
+    const precoUnitario = parseFloat("{{ viagem.preco|stringformat:'.2f' }}") || 0;
+    const maxVagas = parseInt("{{ viagem.vagas_disponiveis }}", 10) || 1;
+
+    function atualizarTotal() {
+      const quantidade = parseInt(inputQuantidade.value, 10);
+      const qtdValida = isNaN(quantidade) || quantidade < 1 ? 0 : quantidade;
+      const total = qtdValida * precoUnitario;
+      valorTotalEl.textContent = "R$ " + total.toFixed(2).replace(".", ",");
+    }
+
+    if (inputQuantidade && valorTotalEl) {
+      inputQuantidade.setAttribute("max", maxVagas);
+      inputQuantidade.classList.add("text-center", "fw-bold", "ra-tabular");
+      inputQuantidade.addEventListener("input", atualizarTotal);
+
+      if (btnMinus) {
+        btnMinus.addEventListener("click", function () {
+          const atual = parseInt(inputQuantidade.value, 10) || 1;
+          if (atual > 1) {
+            inputQuantidade.value = atual - 1;
+            atualizarTotal();
+          }
+        });
+      }
+
+      if (btnPlus) {
+        btnPlus.addEventListener("click", function () {
+          const atual = parseInt(inputQuantidade.value, 10) || 1;
+          if (atual < maxVagas) {
+            inputQuantidade.value = atual + 1;
+            atualizarTotal();
+          }
+        });
+      }
+
+      atualizarTotal();
+    }
+  });
+</script>
+{% endblock %}

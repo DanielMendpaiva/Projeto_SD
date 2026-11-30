@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block titulo %}Avaliar Viagem - RotaAlt{% endblock %}
+
+{% block conteudo %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="mb-3">
+        <a href="{% url 'reservas:minhas_reservas' %}" class="btn btn-outline-ink btn-sm">
+          <i class="bi bi-arrow-left me-1"></i>Voltar às reservas
+        </a>
+      </div>
+
+      <div class="card shadow-sm border-0 overflow-hidden">
+        <div class="card-header py-3 px-4">
+          <h1 class="h4 mb-0 d-flex align-items-center gap-2">
+            <i class="bi bi-star-fill" style="color: var(--ra-orange-500);"></i>
+            <span>Avaliar Viagem</span>
+          </h1>
+        </div>
+
+        <div class="card-body p-4">
+          <!-- Dados da Viagem Avaliada -->
+          <div class="ra-info-tile mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="ra-badge ra-badge-coop">{{ reserva.viagem.rota.operador.sigla }}</span>
+              <span class="small text-muted ra-tabular">{{ reserva.viagem.data_hora_saida|date:"d/m/Y" }}</span>
+            </div>
+            <div class="fw-bold text-dark mb-1">{{ reserva.viagem.rota.nome }}</div>
+            <div class="small text-muted">
+              <i class="bi bi-person-badge me-1"></i>
+              Motorista: {{ reserva.viagem.motorista.perfil.usuario.get_full_name|default:reserva.viagem.motorista.perfil.usuario.username }}
+            </div>
+          </div>
+
+          <!-- Formulário de Avaliação -->
+          <form method="post">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="alert ra-alert alert-danger small mb-3">
+                {{ form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label for="{{ form.nota.id_for_label }}" class="form-label">
+                Nota da viagem
+              </label>
+
+              <!-- Seletor visual de estrelas sincronizado com o select -->
+              <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+                <div class="ra-star-picker" role="group" aria-label="Selecionar nota de 1 a 5 estrelas">
+                  <button type="button" class="ra-star-btn" data-star="1" aria-label="1 estrela"><i class="bi bi-star-fill"></i></button>
+                  <button type="button" class="ra-star-btn" data-star="2" aria-label="2 estrelas"><i class="bi bi-star-fill"></i></button>
+                  <button type="button" class="ra-star-btn" data-star="3" aria-label="3 estrelas"><i class="bi bi-star-fill"></i></button>
+                  <button type="button" class="ra-star-btn" data-star="4" aria-label="4 estrelas"><i class="bi bi-star-fill"></i></button>
+                  <button type="button" class="ra-star-btn" data-star="5" aria-label="5 estrelas"><i class="bi bi-star-fill"></i></button>
+                </div>
+                <span id="star-label" class="small fw-semibold text-muted"></span>
+              </div>
+
+              {{ form.nota }}
+              {% if form.nota.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.nota.errors }}
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="mb-4">
+              <label for="{{ form.comentario.id_for_label }}" class="form-label">
+                Comentário
+              </label>
+              {{ form.comentario }}
+              {% if form.comentario.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.comentario.errors }}
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <a href="{% url 'reservas:minhas_reservas' %}" class="btn btn-outline-ink">
+                Voltar
+              </a>
+              <button type="submit" class="btn btn-rotaalt px-4">
+                <i class="bi bi-send me-1"></i>Enviar Avaliação
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const selectNota = document.getElementById("{{ form.nota.id_for_label }}");
+    const starBtns = document.querySelectorAll(".ra-star-btn");
+    const starLabel = document.getElementById("star-label");
+    const labels = {
+      1: "1 - Muito ruim",
+      2: "2 - Ruim",
+      3: "3 - Regular",
+      4: "4 - Bom",
+      5: "5 - Excelente"
+    };
+
+    function renderStars(valor) {
+      const n = parseInt(valor, 10) || 0;
+      starBtns.forEach(function (btn) {
+        const starVal = parseInt(btn.getAttribute("data-star"), 10);
+        btn.classList.toggle("is-active", starVal <= n);
+      });
+      if (starLabel) {
+        starLabel.textContent = labels[n] || "";
+      }
+    }
+
+    if (selectNota && starBtns.length) {
+      renderStars(selectNota.value || 5);
+      if (!selectNota.value) {
+        selectNota.value = "5";
+      }
+
+      starBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const val = btn.getAttribute("data-star");
+          selectNota.value = val;
+          renderStars(val);
+        });
+      });
+
+      selectNota.addEventListener("change", function () {
+        renderStars(selectNota.value);
+      });
+    }
+  });
+</script>
+{% endblock %}

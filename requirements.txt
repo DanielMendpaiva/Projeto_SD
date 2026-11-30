@@ -1,0 +1,13 @@
+# Framework principal para desenvolvimento web
+Django>=4.2,<5.0
+
+# Biblioteca para gerar dados ficticios realistas no banco de dados (usada no populate.py)
+Faker>=19.0
+
+# Servidor WSGI e arquivos estaticos para producao (Google Cloud Run)
+gunicorn>=22.0
+whitenoise>=6.6
+
+# Suporte opcional a PostgreSQL / Cloud SQL via DATABASE_URL
+dj-database-url>=2.1
+psycopg[binary]>=3.1

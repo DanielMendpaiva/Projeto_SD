@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block titulo %}Viagens Disponíveis | RotaAlt{% endblock %}
+
+{% block conteudo %}
+<div class="container">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'transporte:home' %}">Início</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Viagens &amp; Rotas</li>
+    </ol>
+  </nav>
+
+  <div class="ra-page-header">
+    <div>
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+        <h1 class="h3 mb-0">Viagens Disponíveis</h1>
+        {% if viagens %}
+          <span class="ra-badge ra-badge-info ra-tabular">{{ viagens.count }} agendada(s)</span>
+        {% endif %}
+      </div>
+      <p class="text-muted small mb-0">Filtre por cidade de origem, destino ou data para encontrar o melhor horário.</p>
+    </div>
+
+    {% if origem or destino or data %}
+      <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-outline-ink btn-sm">
+        <i class="bi bi-x-lg me-1"></i>Limpar filtros
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Formulário de busca no topo para refinar resultados -->
+  <div class="card p-3 p-md-4 mb-4 border-0 search-float">
+    <form method="get" action="{% url 'transporte:lista_viagens' %}" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label for="filtro-origem" class="form-label">Origem</label>
+        <div class="ra-input-icon">
+          <i class="bi bi-geo-alt"></i>
+          <input id="filtro-origem" type="text" name="origem" class="form-control" value="{{ origem }}" placeholder="Ex: Petrolina">
+        </div>
+      </div>
+      <div class="col-md-4">
+        <label for="filtro-destino" class="form-label">Destino</label>
+        <div class="ra-input-icon">
+          <i class="bi bi-flag"></i>
+          <input id="filtro-destino" type="text" name="destino" class="form-control" value="{{ destino }}" placeholder="Ex: Juazeiro">
+        </div>
+      </div>
+      <div class="col-md-2">
+        <label for="filtro-data" class="form-label">Data</label>
+        <input id="filtro-data" type="date" name="data" class="form-control" value="{{ data }}">
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-rotaalt py-2">
+          <i class="bi bi-funnel me-1"></i>Filtrar
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Exibição dos resultados -->
+  {% if viagens %}
+    <!-- Visualização em tabela para telas médias e grandes -->
+    <div class="ra-table-card d-none d-md-block">
+      <div class="table-responsive">
+        <table class="table table-hover ra-table align-middle">
+          <thead>
+            <tr>
+              <th>Rota</th>
+              <th>Operador</th>
+              <th>Saída</th>
+              <th>Veículo</th>
+              <th>Vagas</th>
+              <th>Tarifa</th>
+              <th class="text-end">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for viagem in viagens %}
+              <tr>
+                <td>
+                  <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="fw-bold text-dark text-decoration-none">
+                    {{ viagem.rota.nome }}
+                  </a>
+                </td>
+                <td>
+                  <span class="ra-badge ra-badge-coop">{{ viagem.rota.operador.sigla }}</span>
+                </td>
+                <td class="ra-tabular">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted">{{ viagem.data_hora_saida|date:"d/m/Y" }}</span>
+                    <span class="ra-time-pill">{{ viagem.data_hora_saida|date:"H:i" }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="small fw-medium text-dark">{{ viagem.veiculo.modelo }}</div>
+                  <div class="small text-muted">{{ viagem.veiculo.get_tipo_display }}</div>
+                </td>
+                <td>
+                  {% if viagem.vagas_disponiveis > 3 %}
+                    <span class="ra-badge ra-badge-success ra-tabular">
+                      <span class="ra-status-dot"></span>{{ viagem.vagas_disponiveis }} vagas
+                    </span>
+                  {% elif viagem.vagas_disponiveis > 0 %}
+                    <span class="ra-badge ra-badge-warning ra-tabular">
+                      <span class="ra-status-dot"></span>{{ viagem.vagas_disponiveis }} vaga(s)
+                    </span>
+                  {% else %}
+                    <span class="ra-badge ra-badge-danger">
+                      <span class="ra-status-dot"></span>Esgotado
+                    </span>
+                  {% endif %}
+                </td>
+                <td class="fw-bold text-dark ra-tabular">
+                  R$ {{ viagem.preco }}
+                </td>
+                <td class="text-end">
+                  <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="btn btn-sm btn-outline-rotaalt px-3">
+                    Detalhes <i class="bi bi-arrow-right ms-1"></i>
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Visualização em cartões para dispositivos móveis -->
+    <div class="d-md-none d-flex flex-column gap-3">
+      {% for viagem in viagens %}
+        <article class="card ra-trip-card">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+              <span class="ra-badge ra-badge-coop">{{ viagem.rota.operador.sigla }}</span>
+              <span class="ra-badge ra-badge-vehicle">{{ viagem.veiculo.get_tipo_display }}</span>
+            </div>
+            <h2 class="ra-trip-title mb-2">{{ viagem.rota.nome }}</h2>
+            <div class="ra-trip-meta mb-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="small text-muted ra-tabular">
+                  <i class="bi bi-calendar-event me-1"></i>{{ viagem.data_hora_saida|date:"d/m/Y" }}
+                </span>
+                <span class="ra-time-pill">
+                  <i class="bi bi-clock"></i>{{ viagem.data_hora_saida|date:"H:i" }}
+                </span>
+              </div>
+              <div class="small text-muted mt-1">{{ viagem.veiculo.modelo }}</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <div class="ra-price-value fs-5">R$ {{ viagem.preco }}</div>
+                {% if viagem.vagas_disponiveis > 3 %}
+                  <span class="ra-badge ra-badge-success ra-tabular">{{ viagem.vagas_disponiveis }} vagas</span>
+                {% elif viagem.vagas_disponiveis > 0 %}
+                  <span class="ra-badge ra-badge-warning ra-tabular">{{ viagem.vagas_disponiveis }} vaga(s)</span>
+                {% else %}
+                  <span class="ra-badge ra-badge-danger">Esgotado</span>
+                {% endif %}
+              </div>
+              <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="btn btn-outline-rotaalt btn-sm px-3">
+                Detalhes
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card p-5 text-center">
+      <div class="mx-auto mb-3 ra-auth-icon ra-auth-icon--brand">
+        <i class="bi bi-search"></i>
+      </div>
+      <h2 class="h5 mb-2">Nenhuma viagem encontrada</h2>
+      <p class="text-muted small mb-4">Não localizamos viagens agendadas para os filtros informados.</p>
+      <div>
+        <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-rotaalt px-4">
+          Ver todas as viagens disponíveis
+        </a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

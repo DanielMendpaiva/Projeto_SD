@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block titulo %}Início | RotaAlt - Transporte Alternativo{% endblock %}
+
+{% block conteudo %}
+<div class="container">
+  <!-- Hero inicial com busca flutuante e cartão digital de referência -->
+  <section class="hero-rotaalt p-4 p-md-5 mb-5">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="ra-eyebrow mb-3">
+          <i class="bi bi-geo-alt-fill"></i>
+          Vale do São Francisco · PE &amp; BA
+        </span>
+        <h1 class="mb-3">Encontre sua viagem com rapidez e segurança</h1>
+        <p class="lead mb-3">
+          Consulte horários, itinerários e reserve vagas nas linhas de transporte alternativo entre Petrolina, Juazeiro e região.
+        </p>
+        <div class="ra-hero-trust">
+          <span><i class="bi bi-patch-check-fill"></i> Cooperativas oficiais</span>
+          <span><i class="bi bi-signpost-2-fill"></i> Paradas detalhadas</span>
+          <span><i class="bi bi-ticket-perforated-fill"></i> Reserva sem taxa</span>
+        </div>
+      </div>
+
+      <!-- Cartão visual do bilhete (acento verde da paleta) -->
+      <div class="col-lg-5 d-none d-lg-flex justify-content-lg-end">
+        <div class="ra-hero-ticket" aria-hidden="true">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="ra-ticket-badge"><i class="bi bi-bus-front me-1"></i>Bilhete Digital</span>
+            <span class="ra-ticket-accent">Confirmado</span>
+          </div>
+
+          <div class="ra-ticket-sub mb-1">Itinerário Regional</div>
+          <div class="ra-ticket-route mb-1">Petrolina <i class="bi bi-arrow-right mx-1"></i> Região</div>
+          <div class="ra-ticket-sub">Vans e Micro-ônibus credenciados</div>
+
+          <div class="ra-ticket-divider"></div>
+
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="ra-ticket-sub">Embarque</div>
+              <div class="fw-bold small">Terminais e Pontos Oficiais</div>
+            </div>
+            <div class="fs-2 lh-1 opacity-75">
+              <i class="bi bi-qr-code"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra flutuante de busca -->
+    <div class="card p-3 p-md-4 mt-4 border-0 search-float">
+      <form method="get" action="{% url 'transporte:lista_viagens' %}" class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label for="busca-origem" class="form-label">Origem</label>
+          <div class="ra-input-icon">
+            <i class="bi bi-geo-alt"></i>
+            <input id="busca-origem" type="text" name="origem" class="form-control" placeholder="Ex: Petrolina">
+          </div>
+        </div>
+        <div class="col-md-4">
+          <label for="busca-destino" class="form-label">Destino</label>
+          <div class="ra-input-icon">
+            <i class="bi bi-flag"></i>
+            <input id="busca-destino" type="text" name="destino" class="form-control" placeholder="Ex: Juazeiro, Santa Maria...">
+          </div>
+        </div>
+        <div class="col-md-2">
+          <label for="busca-data" class="form-label">Data</label>
+          <input id="busca-data" type="date" name="data" class="form-control">
+        </div>
+        <div class="col-md-2 d-grid">
+          <button type="submit" class="btn btn-rotaalt py-2">
+            <i class="bi bi-search me-1"></i>Buscar
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Atalhos rápidos para destinos populares -->
+    <div class="ra-quick-chips mt-3">
+      <span class="small fw-semibold me-1" style="color: var(--ra-ink-soft);">Cidades atendidas:</span>
+      <a href="{% url 'transporte:lista_viagens' %}?destino=Santa%20Maria%20da%20Boa%20Vista" class="ra-chip-link">Santa Maria da Boa Vista</a>
+      <a href="{% url 'transporte:lista_viagens' %}?destino=Petrolina" class="ra-chip-link">Petrolina</a>
+      <a href="{% url 'transporte:lista_viagens' %}?destino=Lagoa%20Grande" class="ra-chip-link">Lagoa Grande</a>
+      <a href="{% url 'transporte:lista_viagens' %}?destino=Juazeiro" class="ra-chip-link">Juazeiro</a>
+      <a href="{% url 'transporte:lista_viagens' %}?destino=Cura%C3%A7%C3%A1" class="ra-chip-link">Curaçá</a>
+      <a href="{% url 'transporte:lista_viagens' %}?destino=Oroc%C3%B3" class="ra-chip-link">Orocó</a>
+    </div>
+  </section>
+
+  <!-- Seção de próximas viagens agendadas -->
+  <section class="mb-5">
+    <div class="ra-page-header mb-3">
+      <div>
+        <h2 class="h4 mb-1">Próximas Viagens Agendadas</h2>
+        <p class="text-muted small mb-0">Partidas disponíveis para reserva imediata</p>
+      </div>
+      <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-outline-ink btn-sm px-3">
+        Ver todas as viagens <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    {% if viagens %}
+      <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        {% for viagem in viagens %}
+          <div class="col">
+            <article class="card h-100 ra-trip-card">
+              <div class="card-body d-flex flex-column p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                  <span class="ra-badge ra-badge-coop">{{ viagem.rota.operador.sigla }}</span>
+                  <span class="ra-badge ra-badge-vehicle">
+                    <i class="bi bi-truck-front"></i>{{ viagem.veiculo.get_tipo_display }}
+                  </span>
+                </div>
+
+                <h3 class="ra-trip-title mb-3">{{ viagem.rota.nome }}</h3>
+
+                <div class="ra-trip-meta mb-3">
+                  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span class="small text-muted ra-tabular">
+                      <i class="bi bi-calendar-event me-1"></i>{{ viagem.data_hora_saida|date:"d/m/Y" }}
+                    </span>
+                    <span class="ra-time-pill">
+                      <i class="bi bi-clock"></i>{{ viagem.data_hora_saida|date:"H:i" }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  {% if viagem.vagas_disponiveis > 3 %}
+                    <span class="ra-badge ra-badge-success ra-tabular">
+                      <span class="ra-status-dot"></span>{{ viagem.vagas_disponiveis }} vagas livres
+                    </span>
+                  {% elif viagem.vagas_disponiveis > 0 %}
+                    <span class="ra-badge ra-badge-warning ra-tabular">
+                      <span class="ra-status-dot"></span>Últimas {{ viagem.vagas_disponiveis }} vaga(s)
+                    </span>
+                  {% else %}
+                    <span class="ra-badge ra-badge-danger">
+                      <span class="ra-status-dot"></span>Esgotado
+                    </span>
+                  {% endif %}
+                </div>
+
+                <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+                  <div>
+                    <span class="ra-price-caption">Tarifa</span>
+                    <div class="ra-price-value">R$ {{ viagem.preco }}</div>
+                  </div>
+                  <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="btn btn-outline-rotaalt btn-sm px-3">
+                    Ver detalhes <i class="bi bi-arrow-right ms-1"></i>
+                  </a>
+                </div>
+              </div>
+            </article>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card p-4 text-center">
+        <div class="text-muted">
+          <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>
+          Nenhuma viagem agendada encontrada no momento.
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Seção de linhas e rotas atendidas -->
+  {% if rotas %}
+    <section class="mb-5">
+      <div class="ra-page-header mb-3">
+        <div>
+          <h2 class="h4 mb-1">Linhas e Rotas Atendidas</h2>
+          <p class="text-muted small mb-0">Clique em uma linha para consultar as viagens disponíveis</p>
+        </div>
+      </div>
+
+      <div class="row row-cols-1 row-cols-md-2 g-3">
+        {% for rota in rotas %}
+          <div class="col">
+            <a href="{% url 'transporte:lista_viagens' %}?origem={{ rota.nome|urlencode }}" class="ra-route-card h-100">
+              <span class="ra-route-icon" aria-hidden="true">
+                <i class="bi bi-signpost-split-fill"></i>
+              </span>
+              <div class="flex-grow-1 min-w-0">
+                <div class="fw-bold text-dark text-truncate" title="{{ rota.nome }}">{{ rota.nome }}</div>
+                <div class="small text-muted text-truncate">
+                  <span class="fw-semibold">{{ rota.operador.sigla }}</span>
+                  {% if rota.descricao %}
+                    · {{ rota.descricao|truncatechars:36 }}
+                  {% endif %}
+                </div>
+              </div>
+              <i class="bi bi-chevron-right ra-route-arrow"></i>
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Guia rápido de funcionamento -->
+  <section class="mb-2">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="ra-step-card">
+          <div class="ra-step-icon ra-step-icon--red">
+            <i class="bi bi-search"></i>
+          </div>
+          <h3 class="h6 mb-1">1. Busque sua rota</h3>
+          <p class="text-muted small mb-0">Informe origem, destino ou data para localizar os horários das cooperativas da região.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="ra-step-card">
+          <div class="ra-step-icon ra-step-icon--orange">
+            <i class="bi bi-map"></i>
+          </div>
+          <h3 class="h6 mb-1">2. Confira paradas e veículo</h3>
+          <p class="text-muted small mb-0">Veja o itinerário completo em sequência, dados do veículo, motorista e vagas restantes.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="ra-step-card">
+          <div class="ra-step-icon ra-step-icon--green">
+            <i class="bi bi-ticket-perforated"></i>
+          </div>
+          <h3 class="h6 mb-1">3. Reserve seu assento</h3>
+          <p class="text-muted small mb-0">Garanta sua vaga online sem custo adicional e acompanhe tudo em Minhas Reservas.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
