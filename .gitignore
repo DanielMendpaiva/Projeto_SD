@@ -5,6 +5,7 @@
 # 1. Ambientes Virtuais (Venv)
 # Nao devem subir para o Git porque contem arquivos binarios especificos de cada computador
 venv/
+.venv/
 env/
 .env
 ENV/
