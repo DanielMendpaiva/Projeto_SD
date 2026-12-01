@@ -1,5 +1,5 @@
-FROM nginx:1.23.4
-LABEL maintainer="Admin Projeto SD <admin@projetosd.center>"
+FROM nginx:1.27-bookworm
+LABEL maintainer="Admin RotaAlt <admin@rotaalt.com>"
 
 RUN DEBIAN_FRONTEND=noninteractive \
     apt-get update -q --fix-missing && \
