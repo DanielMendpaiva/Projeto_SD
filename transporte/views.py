@@ -85,14 +85,19 @@ def filtrar_rotas_ids(origem_q, destino_q):
     return ids_validos
 
 
+def _parse_data_iso(valor):
+    """Converte string YYYY-MM-DD em date, retornando None se vier inválida."""
+    if not valor:
+        return None
+    try:
+        return datetime.strptime(valor, '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
 def montar_faixa_datas(data_str):
     """Monta 7 dias seguidos para troca rápida de data no estilo Buson."""
-    data_selecionada = None
-    if data_str:
-        try:
-            data_selecionada = datetime.strptime(data_str, '%Y-%m-%d').date()
-        except ValueError:
-            data_selecionada = None
+    data_selecionada = _parse_data_iso(data_str)
 
     hoje = timezone.localdate()
     inicio = (data_selecionada - timedelta(days=2)) if data_selecionada else hoje
@@ -143,8 +148,11 @@ def lista_viagens(request):
         rota_id__in=rotas_ida_ids,
     ).select_related('rota__operador', 'veiculo').order_by('data_hora_saida')
 
-    if data:
-        viagens = viagens.filter(data_hora_saida__date=data)
+    data_ida = _parse_data_iso(data)
+    if data_ida:
+        viagens = viagens.filter(data_hora_saida__date=data_ida)
+    else:
+        data = ''
 
     # Paginação simples de 12 viagens por página
     paginator = Paginator(viagens, 12)
@@ -152,13 +160,16 @@ def lista_viagens(request):
 
     # Se o passageiro preencheu data de volta (opcional), busca o sentido inverso
     viagens_volta = None
-    if data_volta:
+    data_volta_obj = _parse_data_iso(data_volta)
+    if data_volta_obj:
         rotas_volta_ids = filtrar_rotas_ids(destino, origem)
         viagens_volta = Viagem.objects.filter(
             status='agendada',
             rota_id__in=rotas_volta_ids,
-            data_hora_saida__date=data_volta,
+            data_hora_saida__date=data_volta_obj,
         ).select_related('rota__operador', 'veiculo').order_by('data_hora_saida')
+    else:
+        data_volta = ''
 
     return render(request, 'transporte/lista_viagens.html', {
         'viagens': viagens_paginadas,
@@ -236,11 +247,14 @@ def painel_motorista(request):
     )
 
     viagens = todas_viagens
-    if data_filtro:
-        viagens = viagens.filter(data_hora_saida__date=data_filtro).order_by('data_hora_saida')
+    data_obj = _parse_data_iso(data_filtro)
+    if data_obj:
+        viagens = viagens.filter(data_hora_saida__date=data_obj).order_by('data_hora_saida')
     elif status_filtro == 'concluida':
+        data_filtro = ''
         viagens = viagens.filter(status='concluida').order_by('-data_hora_saida')
     else:
+        data_filtro = ''
         status_filtro = 'todas'
         viagens = viagens.order_by('-data_hora_saida')
 
