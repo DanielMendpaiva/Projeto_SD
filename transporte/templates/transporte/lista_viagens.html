@@ -1,102 +1,284 @@
 {% extends "base.html" %}
+{% load humanize %}
 
 {% block titulo %}Viagens Disponíveis | RotaAlt{% endblock %}
 
 {% block conteudo %}
 <div class="container">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="h4 fw-bold text-rotaalt mb-0">Viagens Disponíveis</h2>
-    <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-outline-secondary btn-sm">
-      Limpar filtros
-    </a>
-  </div>
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'transporte:home' %}">Início</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Viagens</li>
+    </ol>
+  </nav>
 
-  <!-- Formulario de busca no topo para refinar resultados -->
-  <div class="card p-3 mb-4 shadow-sm border-0">
+  <!-- Barra de busca rápida no topo (estilo Buson) -->
+  <div class="ra-buson-bar mb-4">
     <form method="get" action="{% url 'transporte:lista_viagens' %}" class="row g-2 align-items-end">
-      <div class="col-md-4">
-        <label class="form-label small fw-bold">Origem</label>
-        <input type="text" name="origem" class="form-control form-control-sm" value="{{ origem }}" placeholder="Ex: Petrolina">
+      <div class="col-12 col-lg-5">
+        <div class="d-flex align-items-end gap-2">
+          <div class="flex-grow-1">
+            <label for="filtro-origem" class="form-label mb-1">Origem</label>
+            <div class="ra-input-icon">
+              <i class="bi bi-geo-alt"></i>
+              <input id="filtro-origem" type="text" name="origem" list="locais-rotaalt" class="form-control" value="{{ origem }}" placeholder="Ex: Petrolina">
+            </div>
+          </div>
+
+          <button type="button" id="btn-inverter-busca" class="ra-swap-btn mb-1" title="Inverter origem e destino" aria-label="Inverter origem e destino">
+            <i class="bi bi-arrow-left-right"></i>
+          </button>
+
+          <div class="flex-grow-1">
+            <label for="filtro-destino" class="form-label mb-1">Destino</label>
+            <div class="ra-input-icon">
+              <i class="bi bi-flag"></i>
+              <input id="filtro-destino" type="text" name="destino" list="locais-rotaalt" class="form-control" value="{{ destino }}" placeholder="Ex: Orocó">
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="col-md-4">
-        <label class="form-label small fw-bold">Destino</label>
-        <input type="text" name="destino" class="form-control form-control-sm" value="{{ destino }}" placeholder="Ex: Juazeiro">
+
+      <div class="col-6 col-sm-4 col-lg-2">
+        <label for="filtro-data" class="form-label mb-1">Data de ida</label>
+        <input id="filtro-data" type="date" name="data" class="form-control" value="{{ data }}">
       </div>
-      <div class="col-md-2">
-        <label class="form-label small fw-bold">Data</label>
-        <input type="date" name="data" class="form-control form-control-sm" value="{{ data }}">
+
+      <div class="col-6 col-sm-4 col-lg-3">
+        <label for="filtro-data-volta" class="form-label mb-1">
+          Data de volta <span class="text-muted fw-normal">(Opcional)</span>
+        </label>
+        <input id="filtro-data-volta" type="date" name="data_volta" class="form-control" value="{{ data_volta }}">
       </div>
-      <div class="col-md-2">
-        <button type="submit" class="btn btn-rotaalt btn-sm w-100">
-          <i class="bi bi-funnel me-1"></i> Filtrar
+
+      <div class="col-12 col-sm-4 col-lg-2 d-grid">
+        <button type="submit" class="btn btn-rotaalt py-2">
+          <i class="bi bi-search me-1"></i>Atualizar
         </button>
       </div>
     </form>
+
+    <datalist id="locais-rotaalt">
+      {% for local in locais_sugeridos %}
+        <option value="{{ local }}">
+      {% endfor %}
+    </datalist>
   </div>
 
-  <!-- Exibicao dos resultados -->
-  {% if viagens %}
-    <p class="text-muted small mb-3">Encontramos <strong>{{ viagens.count }}</strong> viagem(ns) agendada(s):</p>
-
-    <div class="table-responsive">
-      <table class="table table-hover align-middle bg-white shadow-sm rounded">
-        <thead class="table-light">
-          <tr>
-            <th>Rota</th>
-            <th>Operador</th>
-            <th>Saída</th>
-            <th>Veículo</th>
-            <th>Vagas</th>
-            <th>Tarifa</th>
-            <th class="text-end">Ação</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for viagem in viagens %}
-            <tr>
-              <td>
-                <span class="fw-bold text-dark">{{ viagem.rota.nome }}</span>
-              </td>
-              <td>
-                <small class="text-secondary fw-semibold">{{ viagem.rota.operador.sigla }}</small>
-              </td>
-              <td>
-                <!-- Formata a data para dia/mes/ano e horario -->
-                <span class="small">{{ viagem.data_hora_saida|date:"d/m/Y H:i" }}</span>
-              </td>
-              <td>
-                <small class="text-muted">{{ viagem.veiculo.modelo }} ({{ viagem.veiculo.get_tipo_display }})</small>
-              </td>
-              <td>
-                {% if viagem.vagas_disponiveis > 3 %}
-                  <span class="badge bg-success">{{ viagem.vagas_disponiveis }} vagas</span>
-                {% elif viagem.vagas_disponiveis > 0 %}
-                  <span class="badge bg-warning text-dark">{{ viagem.vagas_disponiveis }} vagas</span>
-                {% else %}
-                  <span class="badge bg-danger">Esgotado</span>
-                {% endif %}
-              </td>
-              <td class="fw-bold text-dark">
-                R$ {{ viagem.preco }}
-              </td>
-              <td class="text-end">
-                <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="btn btn-sm btn-outline-rotaalt">
-                  Detalhes
-                </a>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+  <!-- Faixa de datas rápidas logo abaixo da busca -->
+  <div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="small text-muted fw-semibold">Escolha rápida da data de ida:</span>
+      <div class="d-flex gap-3">
+        {% if data %}
+          <a href="?origem={{ origem|urlencode }}&destino={{ destino|urlencode }}&data_volta={{ data_volta|urlencode }}" class="small text-rotaalt text-decoration-none fw-semibold">
+            Ver todas as datas
+          </a>
+        {% endif %}
+        {% if origem or destino or data or data_volta %}
+          <a href="{% url 'transporte:lista_viagens' %}" class="small text-muted text-decoration-none">
+            Limpar busca
+          </a>
+        {% endif %}
+      </div>
     </div>
+
+    <div class="ra-date-strip">
+      {% for d in faixa_datas %}
+        <a href="?origem={{ origem|urlencode }}&destino={{ destino|urlencode }}&data={{ d.data_iso }}&data_volta={{ data_volta|urlencode }}"
+           class="ra-date-pill {% if d.ativa %}active{% endif %}">
+          <span class="ra-date-week">{{ d.dia_semana }}</span>
+          <span class="ra-date-day ra-tabular">{{ d.dia_mes }} <small class="fw-normal">{{ d.mes }}</small></span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Cabeçalho simples dos resultados de ida -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h5 mb-0">
+        {% if data_volta %}Selecione a viagem de ida{% else %}Viagens disponíveis{% endif %}
+      </h1>
+      <small class="text-muted">
+        {% if viagens %}
+          <strong class="text-dark">{{ viagens.paginator.count }}</strong> viagem(ns) encontrada(s)
+        {% else %}
+          0 viagens encontradas
+        {% endif %}
+      </small>
+    </div>
+  </div>
+
+  <!-- Lista de cards limpos (estilo Buson) -->
+  {% if viagens %}
+    <div class="d-flex flex-column gap-3">
+      {% for viagem in viagens %}
+        <article class="ra-buson-card">
+          <div class="row align-items-center g-3">
+            <!-- Cooperativa, veículo e vagas -->
+            <div class="col-12 col-md-3">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <span class="ra-badge ra-badge-coop">{{ viagem.rota.operador.sigla }}</span>
+                <span class="ra-badge ra-badge-vehicle">{{ viagem.veiculo.get_tipo_display }}</span>
+              </div>
+              <div class="small text-muted">{{ viagem.veiculo.modelo }}</div>
+              <div class="mt-1">
+                {% if viagem.vagas_disponiveis > 3 %}
+                  <span class="ra-badge ra-badge-success ra-tabular">
+                    <span class="ra-status-dot"></span>{{ viagem.vagas_disponiveis }} vagas
+                  </span>
+                {% elif viagem.vagas_disponiveis > 0 %}
+                  <span class="ra-badge ra-badge-warning ra-tabular">
+                    <span class="ra-status-dot"></span>{{ viagem.vagas_disponiveis }} vaga(s)
+                  </span>
+                {% else %}
+                  <span class="ra-badge ra-badge-danger">Esgotado</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Horário e trajeto -->
+            <div class="col-12 col-md-6">
+              <div class="d-flex align-items-center gap-3 flex-wrap">
+                <span class="ra-buson-time">{{ viagem.data_hora_saida|date:"H:i" }}</span>
+                <span class="ra-buson-arrow"><i class="bi bi-arrow-right"></i></span>
+                <div class="min-w-0">
+                  <div class="fw-bold text-dark">{{ viagem.rota.nome }}</div>
+                  <div class="small text-muted ra-tabular">
+                    <i class="bi bi-calendar-event me-1"></i>{{ viagem.data_hora_saida|naturalday }} · {{ viagem.data_hora_saida|date:"d/m/Y" }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Preço e botão direto -->
+            <div class="col-12 col-md-3 text-md-end">
+              <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="ra-price-cta w-100 w-md-auto">
+                <span class="ra-tabular">R$ {{ viagem.preco }}</span>
+                <i class="bi bi-chevron-right"></i>
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if viagens.has_other_pages %}
+      <nav aria-label="Paginação de viagens" class="mt-4">
+        <ul class="pagination justify-content-center">
+          {% if viagens.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ viagens.previous_page_number }}&origem={{ origem|urlencode }}&destino={{ destino|urlencode }}&data={{ data|urlencode }}&data_volta={{ data_volta|urlencode }}">Anterior</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+          {% endif %}
+
+          {% for num in viagens.paginator.page_range %}
+            {% if viagens.number == num %}
+              <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% elif num >= viagens.number|add:"-2" and num <= viagens.number|add:"2" %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ num }}&origem={{ origem|urlencode }}&destino={{ destino|urlencode }}&data={{ data|urlencode }}&data_volta={{ data_volta|urlencode }}">{{ num }}</a>
+              </li>
+            {% endif %}
+          {% endfor %}
+
+          {% if viagens.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ viagens.next_page_number }}&origem={{ origem|urlencode }}&destino={{ destino|urlencode }}&data={{ data|urlencode }}&data_volta={{ data_volta|urlencode }}">Próxima</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Próxima</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    {% endif %}
   {% else %}
-    <div class="alert alert-warning text-center py-4">
-      <i class="bi bi-info-circle fs-3 d-block mb-2"></i>
-      <strong>Nenhuma viagem encontrada</strong> para os filtros informados.
-      <div class="mt-2">
-        <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-outline-dark btn-sm">Ver todas as viagens disponíveis</a>
+    <div class="card p-5 text-center">
+      <div class="mx-auto mb-3 ra-auth-icon ra-auth-icon--brand">
+        <i class="bi bi-search"></i>
+      </div>
+      <h2 class="h5 mb-2">Nenhuma viagem encontrada</h2>
+      <p class="text-muted small mb-4">Não localizamos viagens agendadas para esse trajeto ou data informada.</p>
+      <div>
+        <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-rotaalt px-4">
+          Ver todas as viagens disponíveis
+        </a>
       </div>
     </div>
   {% endif %}
+
+  <!-- Seção opcional de volta (exibida apenas quando o passageiro preenche a Data de volta) -->
+  {% if data_volta %}
+    <hr class="my-5">
+    <div class="mb-3">
+      <h2 class="h5 mb-0">Viagens de volta</h2>
+      <small class="text-muted">
+        Sentido inverso para o dia selecionado ({{ viagens_volta.count }} encontrada(s))
+      </small>
+    </div>
+
+    {% if viagens_volta %}
+      <div class="d-flex flex-column gap-3">
+        {% for viagem in viagens_volta %}
+          <article class="ra-buson-card">
+            <div class="row align-items-center g-3">
+              <div class="col-12 col-md-3">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="ra-badge ra-badge-coop">{{ viagem.rota.operador.sigla }}</span>
+                  <span class="ra-badge ra-badge-vehicle">{{ viagem.veiculo.get_tipo_display }}</span>
+                </div>
+                <div class="small text-muted">{{ viagem.veiculo.modelo }}</div>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                  <span class="ra-buson-time">{{ viagem.data_hora_saida|date:"H:i" }}</span>
+                  <span class="ra-buson-arrow"><i class="bi bi-arrow-right"></i></span>
+                  <div class="min-w-0">
+                    <div class="fw-bold text-dark">{{ viagem.rota.nome }}</div>
+                    <div class="small text-muted ra-tabular">
+                      <i class="bi bi-calendar-event me-1"></i>{{ viagem.data_hora_saida|naturalday }} · {{ viagem.data_hora_saida|date:"d/m/Y" }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-md-3 text-md-end">
+                <a href="{% url 'transporte:detalhe_viagem' viagem.id %}" class="ra-price-cta w-100 w-md-auto">
+                  <span class="ra-tabular">R$ {{ viagem.preco }}</span>
+                  <i class="bi bi-chevron-right"></i>
+                </a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="alert ra-alert alert-warning small">
+        Nenhuma viagem de volta encontrada para a data selecionada.
+      </div>
+    {% endif %}
+  {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const btnInverter = document.getElementById("btn-inverter-busca");
+    const origemInput = document.getElementById("filtro-origem");
+    const destinoInput = document.getElementById("filtro-destino");
+
+    if (btnInverter && origemInput && destinoInput) {
+      btnInverter.addEventListener("click", function () {
+        const temp = origemInput.value;
+        origemInput.value = destinoInput.value;
+        destinoInput.value = temp;
+      });
+    }
+  });
+</script>
 {% endblock %}

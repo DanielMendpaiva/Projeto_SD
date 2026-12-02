@@ -1,0 +1,83 @@
+/* ==========================================================================
+   RotaAlt - Design Tokens
+   Sistema visual baseado na identidade "Super Troika" adaptado ao transporte
+   alternativo regional.
+   Este arquivo define apenas VARIÁVEIS. A aplicação fica em custom.css.
+   ========================================================================== */
+:root {
+  /* ---- Cores de marca e acentos ---- */
+  --ra-red-600:     #C83830;  /* cor primária de marca (CTAs, logomarca) */
+  --ra-red-700:     #A82D27;  /* hover / active / texto acessível sobre fundo claro */
+  --ra-red-100:     #F5D5D3;  /* borda sutil de destaque vermelho */
+  --ra-red-50:      #FBEDEC;  /* fundo suave de destaque / estado ativo */
+
+  --ra-orange-500:  #F89050;  /* acento secundário (elementos orgânicos do hero) */
+  --ra-orange-700:  #A84A12;  /* texto de alerta / poucas vagas com bom contraste */
+  --ra-orange-50:   #FFF3EB;  /* fundo suave de alerta */
+
+  --ra-green-700:   #206050;  /* acento terciário (cartão do bilhete, disponibilidade) */
+  --ra-green-800:   #16483B;  /* variação escura do verde do bilhete */
+  --ra-green-50:    #E6F3EF;  /* fundo suave de sucesso / vagas livres */
+
+  --ra-blue-700:    #1D5C75;  /* texto informativo sobre azul claro */
+  --ra-blue-100:    #C8E0E8;  /* azul claro (fim do gradiente do hero e formas) */
+  --ra-blue-50:     #EBF8FD;  /* azul gelo (início do gradiente do hero) */
+
+  /* ---- Neutros ---- */
+  --ra-bg-page:     #EDEFF3;  /* fundo geral da página */
+  --ra-surface:     #FDFDFD;  /* superfície de cartões, tabelas e navbar */
+  --ra-surface-muted:#F4F6F9; /* blocos internos sutis e cabeçalhos de tabela */
+  --ra-ink:         #140D09;  /* texto principal (preto quente) */
+  --ra-ink-soft:    #3D3531;  /* texto secundário de apoio */
+  --ra-text-muted:  #6B625F;  /* cinza de texto legível (~5,8:1 no branco) */
+  --ra-ink-muted:   #9B918E;  /* detalhes discretos e divisores */
+  --ra-ink-faint:   #A69E9B;  /* placeholders e rótulos desativados */
+  --ra-border:      #DDE1E5;  /* bordas padrão */
+  --ra-border-subtle:#E8ECEF; /* bordas leves em cartões e listas */
+  --ra-border-input:#CFD5DC;  /* borda padrão de campos de formulário */
+  --ra-border-ink:  #2F2D2C;  /* contorno escuro tátil para foco/destaque */
+  --ra-border-brand:#E6D8DD;  /* contorno rosado do botão secundário */
+
+  /* ---- Tipografia ---- */
+  --ra-font:        "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --ra-fs-hero:     clamp(2rem, 4vw, 2.85rem);
+  --ra-fs-lead:     1.0625rem;
+  --ra-fs-body:     .9375rem;
+  --ra-fs-nav:      .875rem;
+  --ra-fs-label:    .8125rem;
+  --ra-fs-xs:       .75rem;
+  --ra-fw-regular:  400;
+  --ra-fw-medium:   500;
+  --ra-fw-semibold: 600;
+  --ra-fw-bold:     700;
+  --ra-fw-extrabold:800;
+  --ra-tracking-title: -0.025em;
+
+  /* ---- Raios de borda ---- */
+  --ra-radius-xs:   6px;
+  --ra-radius-sm:   8px;
+  --ra-radius-md:   10px;
+  --ra-radius-lg:   16px;
+  --ra-radius-xl:   22px;
+  --ra-radius-pill: 999px;
+
+  /* ---- Sombras e movimento ---- */
+  --ra-shadow-xs:    0 1px 3px rgba(20, 13, 9, .05);
+  --ra-shadow-sm:    0 2px 10px rgba(20, 13, 9, .06);
+  --ra-shadow-md:    0 8px 24px rgba(20, 13, 9, .08);
+  --ra-shadow-lg:    0 18px 42px rgba(20, 13, 9, .12);
+  --ra-shadow-hover: 0 12px 28px rgba(20, 13, 9, .10);
+  --ra-transition:   .18s cubic-bezier(.22, 1, .36, 1);
+
+  /* ---- Espaçamento ---- */
+  --ra-space-1: .25rem;
+  --ra-space-2: .5rem;
+  --ra-space-3: 1rem;
+  --ra-space-4: 1.5rem;
+  --ra-space-5: 2.5rem;
+
+  /* ---- Compatibilidade com tokens legados ---- */
+  --cor-principal: var(--ra-red-600);
+  --cor-destaque:  var(--ra-red-700);
+  --fundo-cinza:   var(--ra-bg-page);
+}

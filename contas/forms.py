@@ -33,6 +33,27 @@ def cpf_valido(digitos):
     return True
 
 
+def limpar_cpf(valor, perfil_atual=None):
+    """Valida o CPF, checa duplicidade e devolve no formato 000.000.000-00."""
+    # Remove tudo que não for número e valida os dígitos verificadores
+    digitos = re.sub(r'\D', '', valor)
+    if not cpf_valido(digitos):
+        raise forms.ValidationError('Informe um CPF válido.')
+    cpf_formatado = f'{digitos[:3]}.{digitos[3:6]}.{digitos[6:9]}-{digitos[9:]}'
+    duplicados = Perfil.objects.filter(cpf=cpf_formatado)
+    if perfil_atual is not None:
+        duplicados = duplicados.exclude(pk=perfil_atual.pk)
+    if duplicados.exists():
+        raise forms.ValidationError('Este CPF já está cadastrado.')
+    return cpf_formatado
+
+
+def validar_data_nascimento(data_nasc):
+    if data_nasc >= date.today():
+        raise forms.ValidationError('A data de nascimento deve ser anterior à data de hoje.')
+    return data_nasc
+
+
 class CadastroPassageiroForm(UserCreationForm):
     username = forms.CharField(
         label='Nome de usuário',
@@ -111,20 +132,10 @@ class CadastroPassageiroForm(UserCreationForm):
         return telefone
 
     def clean_cpf(self):
-        # Remove tudo que não for número e valida os dígitos verificadores
-        digitos = re.sub(r'\D', '', self.cleaned_data['cpf'])
-        if not cpf_valido(digitos):
-            raise forms.ValidationError('Informe um CPF válido.')
-        cpf_formatado = f'{digitos[:3]}.{digitos[3:6]}.{digitos[6:9]}-{digitos[9:]}'
-        if Perfil.objects.filter(cpf=cpf_formatado).exists():
-            raise forms.ValidationError('Este CPF já está cadastrado.')
-        return cpf_formatado
+        return limpar_cpf(self.cleaned_data['cpf'])
 
     def clean_data_nascimento(self):
-        data_nasc = self.cleaned_data['data_nascimento']
-        if data_nasc >= date.today():
-            raise forms.ValidationError('A data de nascimento deve ser anterior à data de hoje.')
-        return data_nasc
+        return validar_data_nascimento(self.cleaned_data['data_nascimento'])
 
     def save(self, commit=True):
         usuario = super().save(commit=False)
@@ -141,3 +152,62 @@ class CadastroPassageiroForm(UserCreationForm):
                 data_nascimento=self.cleaned_data['data_nascimento'],
             )
         return usuario
+
+
+class CompletarCadastroForm(forms.ModelForm):
+    """Dados obrigatórios que o Google não fornece (usado após o login social)."""
+    first_name = forms.CharField(label='Nome', max_length=150)
+    last_name = forms.CharField(label='Sobrenome', max_length=150)
+    cpf = forms.CharField(
+        label='CPF',
+        max_length=14,
+        help_text='Informe os 11 dígitos do CPF (ex: 123.456.789-00).'
+    )
+    data_nascimento = forms.DateField(
+        label='Data de nascimento',
+        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+    )
+
+    field_order = ['first_name', 'last_name', 'telefone', 'cpf', 'data_nascimento']
+
+    class Meta:
+        model = Perfil
+        fields = ('telefone', 'cpf', 'data_nascimento')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        usuario = self.instance.usuario
+        self.fields['first_name'].initial = usuario.first_name
+        self.fields['last_name'].initial = usuario.last_name
+        for campo in self.fields.values():
+            campo.required = True
+            campo.error_messages['required'] = 'Este campo é obrigatório.'
+            campo.widget.attrs.update({'class': 'form-control', 'autocomplete': 'off'})
+
+    def clean_first_name(self):
+        return validar_apenas_letras(self.cleaned_data['first_name'])
+
+    def clean_last_name(self):
+        return validar_apenas_letras(self.cleaned_data['last_name'])
+
+    def clean_telefone(self):
+        telefone = self.cleaned_data['telefone'].strip()
+        if not telefone:
+            raise forms.ValidationError('Este campo é obrigatório.')
+        return telefone
+
+    def clean_cpf(self):
+        return limpar_cpf(self.cleaned_data['cpf'], perfil_atual=self.instance)
+
+    def clean_data_nascimento(self):
+        return validar_data_nascimento(self.cleaned_data['data_nascimento'])
+
+    def save(self, commit=True):
+        perfil = super().save(commit=False)
+        usuario = perfil.usuario
+        usuario.first_name = self.cleaned_data['first_name']
+        usuario.last_name = self.cleaned_data['last_name']
+        if commit:
+            usuario.save(update_fields=['first_name', 'last_name'])
+            perfil.save()
+        return perfil

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block titulo %}Completar Cadastro | RotaAlt{% endblock %}
+
+{% block conteudo %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+      <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-body p-4 p-md-5">
+          <div class="text-center mb-4">
+            <div class="d-inline-flex align-items-center justify-content-center bg-light text-rotaalt rounded-circle p-3 mb-2">
+              <i class="bi bi-person-check-fill fs-2"></i>
+            </div>
+            <h2 class="fw-bold text-rotaalt mb-1">Complete seu Cadastro</h2>
+            <p class="text-muted small mb-0">
+              Você entrou como <strong>{{ user.email|default:user.username }}</strong>.
+              Para reservar passagens precisamos de mais alguns dados.
+            </p>
+          </div>
+
+          <form method="post" autocomplete="off" novalidate>
+            {% csrf_token %}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger py-2 small">
+                {% for error in form.non_field_errors %}
+                  <div>{{ error }}</div>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {% for field in form %}
+              <div class="mb-3">
+                <label for="{{ field.id_for_label }}" class="form-label fw-semibold text-secondary small">
+                  {{ field.label }}
+                </label>
+                {{ field }}
+                {% if field.help_text %}
+                  <div class="form-text small text-muted">{{ field.help_text }}</div>
+                {% endif %}
+                {% for error in field.errors %}
+                  <div class="text-danger small mt-1 d-flex align-items-center gap-1">
+                    <i class="bi bi-exclamation-circle"></i>
+                    <span>{{ error }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+
+            <div class="d-grid mt-4">
+              <button type="submit" class="btn btn-rotaalt py-2 fw-semibold">
+                <i class="bi bi-check-circle me-1"></i> Salvar e Continuar
+              </button>
+            </div>
+          </form>
+
+          <div class="text-center mt-4 pt-3 border-top">
+            <a href="{% url 'transporte:home' %}" class="small text-muted text-decoration-none">Deixar para depois</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+# Ambientes virtuais e caches Python
+.venv/
+venv/
+venv311/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Git e IDEs
+.git/
+.gitignore
+.idea/
+.vscode/
+.vagrant/
+.gcp-deploy/
+.data/
+data/
+infra/secrets/
+proxy/
+ssl/
+
+# Materiais auxiliares, docs e credenciais locais
+Material/
+docs/
+credenciais.txt
+Vagrantfile
+README.md
+
+# Banco local, logs e segredos
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+staticfiles/
+.env
+.env.*
+*.log
+*.pem
+*.key
+*credentials*.json
