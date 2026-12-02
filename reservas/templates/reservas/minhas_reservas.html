@@ -72,6 +72,9 @@
                 </td>
                 <td class="text-end">
                   <div class="d-inline-flex gap-2 align-items-center">
+                    <a href="{% url 'transporte:detalhe_viagem' reserva.viagem.id %}" class="btn btn-sm btn-outline-ink" title="Ver detalhes e acompanhamento da viagem">
+                      <i class="bi bi-geo-alt me-1"></i>Detalhes
+                    </a>
                     {% if reserva.status == 'confirmada' %}
                       <a href="{% url 'reservas:cancelar_reserva' reserva.id %}"
                          class="btn btn-sm btn-outline-danger"
@@ -133,6 +136,9 @@
             <div class="d-flex justify-content-between align-items-center gap-2">
               <div class="ra-price-value fs-5">R$ {{ reserva.valor_total }}</div>
               <div class="d-flex gap-2 align-items-center">
+                <a href="{% url 'transporte:detalhe_viagem' reserva.viagem.id %}" class="btn btn-sm btn-outline-ink">
+                  Detalhes
+                </a>
                 {% if reserva.status == 'confirmada' %}
                   <a href="{% url 'reservas:cancelar_reserva' reserva.id %}"
                      class="btn btn-sm btn-outline-danger"

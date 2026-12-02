@@ -201,6 +201,10 @@ class Viagem(models.Model):
         max_digits=8, decimal_places=2, verbose_name='Preço (R$)'
     )
     observacoes = models.TextField(blank=True, verbose_name='Observações')
+    paradas_concluidas = models.ManyToManyField(
+        Parada, blank=True, related_name='viagens_passadas',
+        verbose_name='Paradas já percorridas'
+    )
     criada_em = models.DateTimeField(auto_now_add=True, verbose_name='Criada em')
 
     class Meta:

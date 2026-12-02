@@ -25,7 +25,7 @@
   <!-- Navbar Global -->
   <nav class="navbar navbar-expand-lg navbar-light navbar-rotaalt sticky-top">
     <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'transporte:home' %}">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{% if user.is_authenticated and user.perfil.tipo == 'motorista' %}{% url 'transporte:painel_motorista' %}{% else %}{% url 'transporte:home' %}{% endif %}">
         <span class="ra-brand-mark" aria-hidden="true">
           <i class="bi bi-bus-front-fill"></i>
         </span>
@@ -38,6 +38,18 @@
 
       <div class="collapse navbar-collapse" id="navbarRotaAlt">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1">
+          {% if user.is_authenticated and user.perfil.tipo == 'motorista' %}
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'painel_motorista' or request.resolver_match.url_name == 'operacao_viagem' %}active{% endif %}" href="{% url 'transporte:painel_motorista' %}">
+              <i class="bi bi-speedometer2 me-1"></i>Painel do Motorista
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'avaliacoes_motorista' %}active{% endif %}" href="{% url 'transporte:avaliacoes_motorista' %}">
+              <i class="bi bi-star me-1"></i>Minhas Avaliações
+            </a>
+          </li>
+          {% else %}
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'transporte:home' %}">
               <i class="bi bi-house-door me-1"></i>Início
@@ -54,6 +66,7 @@
               <i class="bi bi-ticket-perforated me-1"></i>Minhas Reservas
             </a>
           </li>
+          {% endif %}
           {% endif %}
         </ul>
 
@@ -126,13 +139,18 @@
         </div>
 
         <nav class="d-flex flex-wrap gap-3" aria-label="Links do rodapé">
-          <a href="{% url 'transporte:home' %}">Início</a>
-          <a href="{% url 'transporte:lista_viagens' %}">Viagens e Rotas</a>
-          {% if user.is_authenticated %}
-            <a href="{% url 'reservas:minhas_reservas' %}">Minhas Reservas</a>
+          {% if user.is_authenticated and user.perfil.tipo == 'motorista' %}
+            <a href="{% url 'transporte:painel_motorista' %}">Painel do Motorista</a>
+            <a href="{% url 'transporte:avaliacoes_motorista' %}">Minhas Avaliações</a>
           {% else %}
-            <a href="{% url 'contas:login' %}">Entrar</a>
-            <a href="{% url 'contas:cadastro' %}">Cadastrar</a>
+            <a href="{% url 'transporte:home' %}">Início</a>
+            <a href="{% url 'transporte:lista_viagens' %}">Viagens e Rotas</a>
+            {% if user.is_authenticated %}
+              <a href="{% url 'reservas:minhas_reservas' %}">Minhas Reservas</a>
+            {% else %}
+              <a href="{% url 'contas:login' %}">Entrar</a>
+              <a href="{% url 'contas:cadastro' %}">Cadastrar</a>
+            {% endif %}
           {% endif %}
         </nav>
       </div>
