@@ -5,49 +5,51 @@
 {% block conteudo %}
 <div class="container">
   <div class="row justify-content-center">
-    <div class="col-12 col-md-8 col-lg-6">
-      <div class="card shadow-sm border-0 rounded-3">
+    <div class="col-12 col-md-9 col-lg-7">
+      <div class="card ra-auth-card">
         <div class="card-body p-4 p-md-5">
           <div class="text-center mb-4">
-            <div class="d-inline-flex align-items-center justify-content-center bg-light text-rotaalt rounded-circle p-3 mb-2">
-              <i class="bi bi-person-plus-fill fs-2"></i>
+            <div class="ra-auth-icon ra-auth-icon--brand mx-auto">
+              <i class="bi bi-person-plus-fill"></i>
             </div>
-            <h2 class="fw-bold text-rotaalt mb-1">Cadastro de Passageiro</h2>
-            <p class="text-muted small">Crie sua conta para consultar itinerários e reservar passagens.</p>
+            <h1 class="h3 fw-bold mb-1">Cadastro de Passageiro</h1>
+            <p class="text-muted small mb-0">Crie sua conta para consultar itinerários e reservar passagens.</p>
           </div>
 
           <form method="post" autocomplete="off" novalidate>
             {% csrf_token %}
 
             {% if form.non_field_errors %}
-              <div class="alert alert-danger py-2 small">
+              <div class="alert ra-alert alert-danger py-2 small mb-3">
                 {% for error in form.non_field_errors %}
                   <div>{{ error }}</div>
                 {% endfor %}
               </div>
             {% endif %}
 
-            {% for field in form %}
-              <div class="mb-3">
-                <label for="{{ field.id_for_label }}" class="form-label fw-semibold text-secondary small">
-                  {{ field.label }}
-                </label>
-                {{ field }}
-                {% if field.help_text %}
-                  <div class="form-text small text-muted">{{ field.help_text }}</div>
-                {% endif %}
-                {% for error in field.errors %}
-                  <div class="text-danger small mt-1 d-flex align-items-center gap-1">
-                    <i class="bi bi-exclamation-circle"></i>
-                    <span>{{ error }}</span>
-                  </div>
-                {% endfor %}
-              </div>
-            {% endfor %}
+            <div class="row g-3">
+              {% for field in form %}
+                <div class="{% if field.name == 'first_name' or field.name == 'last_name' or field.name == 'telefone' or field.name == 'cpf' or field.name == 'password1' or field.name == 'password2' %}col-md-6{% else %}col-12{% endif %}">
+                  <label for="{{ field.id_for_label }}" class="form-label">
+                    {{ field.label }}
+                  </label>
+                  {{ field }}
+                  {% if field.help_text %}
+                    <div class="form-text small text-muted">{{ field.help_text }}</div>
+                  {% endif %}
+                  {% for error in field.errors %}
+                    <div class="text-danger small mt-1 d-flex align-items-center gap-1">
+                      <i class="bi bi-exclamation-circle"></i>
+                      <span>{{ error }}</span>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endfor %}
+            </div>
 
             <div class="d-grid mt-4">
               <button type="submit" class="btn btn-rotaalt py-2 fw-semibold">
-                <i class="bi bi-check-circle me-1"></i> Criar Cadastro
+                <i class="bi bi-check-circle me-1"></i>Criar Cadastro
               </button>
             </div>
           </form>
@@ -62,4 +64,3 @@
   </div>
 </div>
 {% endblock %}
-
