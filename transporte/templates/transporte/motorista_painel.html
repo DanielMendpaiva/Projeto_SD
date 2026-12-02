@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Painel do Motorista | RotaAlt{% endblock %}
+
+{% block conteudo %}
+<div class="container">
+  <!-- Cabeçalho do motorista -->
+  <div class="ra-page-header">
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <span class="ra-badge ra-badge-coop">{{ motorista.operador.sigla }}</span>
+        <span class="ra-badge ra-badge-info">CNH {{ motorista.cnh }} (Cat. {{ motorista.categoria_cnh }})</span>
+      </div>
+      <h1 class="h3 mb-1">Olá, {{ motorista.perfil.usuario.first_name|default:motorista.perfil.usuario.username }}</h1>
+      <p class="text-muted small mb-0">Confira sua escala de viagens, lista de passageiros e controle de embarque.</p>
+    </div>
+
+    <a href="{% url 'transporte:avaliacoes_motorista' %}" class="btn btn-outline-ink">
+      <i class="bi bi-star-fill text-warning me-1"></i>
+      Avaliações {% if media_nota %}({{ media_nota|floatformat:1 }}){% endif %}
+    </a>
+  </div>
+
+  <!-- Resumo rápido em 3 cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-4">
+      <div class="card p-3 h-100">
+        <small class="text-muted">Viagens hoje</small>
+        <div class="fs-3 fw-extrabold text-dark ra-tabular">{{ qtd_hoje }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4">
+      <div class="card p-3 h-100">
+        <small class="text-muted">Concluídas</small>
+        <div class="fs-3 fw-extrabold ra-tabular" style="color: var(--ra-green-700);">{{ qtd_concluidas }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="card p-3 h-100">
+        <small class="text-muted">Sua nota média</small>
+        <div class="fs-3 fw-extrabold text-dark ra-tabular">
+          {% if media_nota %}
+            <i class="bi bi-star-fill text-warning fs-4 me-1"></i>{{ media_nota|floatformat:1 }}
+          {% else %}
+            <span class="fs-5 text-muted">Sem notas</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Destaque da viagem em andamento ou próxima saída -->
+  {% if viagem_destaque %}
+    <div class="card border-0 shadow-sm mb-4 overflow-hidden" style="border-left: 5px solid var(--ra-red-600) !important;">
+      <div class="card-body p-4">
+        <div class="row align-items-center g-3">
+          <div class="col-lg-8">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              {% if viagem_destaque.status == 'em_andamento' %}
+                <span class="ra-badge ra-badge-warning"><span class="ra-status-dot"></span>Em andamento agora</span>
+              {% else %}
+                <span class="ra-badge ra-badge-info"><span class="ra-status-dot"></span>Próxima viagem na escala</span>
+              {% endif %}
+              <span class="ra-badge ra-badge-vehicle">{{ viagem_destaque.veiculo.placa }} · {{ viagem_destaque.veiculo.modelo }}</span>
+            </div>
+            <h2 class="h4 mb-1">{{ viagem_destaque.rota.nome }}</h2>
+            <p class="text-muted small mb-0 ra-tabular">
+              <i class="bi bi-calendar-event me-1"></i>{{ viagem_destaque.data_hora_saida|naturalday }} ({{ viagem_destaque.data_hora_saida|date:"d/m/Y" }}) às <strong>{{ viagem_destaque.data_hora_saida|date:"H:i" }}</strong>
+              · {{ viagem_destaque.vagas_disponiveis }} vaga(s) livre(s)
+            </p>
+          </div>
+          <div class="col-lg-4 text-lg-end">
+            <a href="{% url 'transporte:operacao_viagem' viagem_destaque.id %}" class="btn btn-rotaalt py-2 px-4 w-100 w-lg-auto">
+              <i class="bi bi-people-fill me-1"></i>Gerenciar Viagem
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Seleção rápida por data: Hoje, depois os próximos dias da semana -->
+  <div class="ra-buson-bar mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div class="d-flex flex-wrap gap-2">
+        {% for d in faixa_dias_semana %}
+          <a href="?data={{ d.data_iso }}" class="btn btn-sm {% if d.ativa %}btn-rotaalt{% else %}btn-outline-ink{% endif %} ra-tabular">
+            {{ d.rotulo }}
+          </a>
+        {% endfor %}
+        <a href="?status=concluida" class="btn btn-sm {% if status_filtro == 'concluida' %}btn-rotaalt{% else %}btn-outline-ink{% endif %}">Concluídas</a>
+        <a href="?status=todas" class="btn btn-sm {% if status_filtro == 'todas' %}btn-rotaalt{% else %}btn-outline-ink{% endif %}">Todas</a>
+      </div>
+
+      <form method="get" class="d-flex align-items-center gap-2">
+        <label for="filtro-data-motorista" class="small text-muted fw-semibold mb-0">Outra data:</label>
+        <input id="filtro-data-motorista" type="date" name="data" value="{{ data_filtro }}" class="form-control form-control-sm" style="width: auto;">
+        <button type="submit" class="btn btn-sm btn-outline-rotaalt">Filtrar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lista de viagens do motorista -->
+  {% if viagens %}
+    <div class="d-flex flex-column gap-3">
+      {% for item in viagens %}
+        <article class="ra-buson-card">
+          <div class="row align-items-center g-3">
+            <div class="col-md-3">
+              <div class="d-flex flex-wrap gap-2 mb-1">
+                {% if item.viagem.status == 'agendada' %}
+                  <span class="ra-badge ra-badge-info">Agendada</span>
+                {% elif item.viagem.status == 'em_andamento' %}
+                  <span class="ra-badge ra-badge-warning">Em andamento</span>
+                {% elif item.viagem.status == 'concluida' %}
+                  <span class="ra-badge ra-badge-success">Concluída</span>
+                {% else %}
+                  <span class="ra-badge ra-badge-danger">Cancelada</span>
+                {% endif %}
+                <span class="ra-badge ra-badge-vehicle">{{ item.viagem.veiculo.placa }}</span>
+              </div>
+              <div class="small text-muted">{{ item.viagem.veiculo.modelo }}</div>
+            </div>
+
+            <div class="col-md-5">
+              <div class="d-flex align-items-center gap-3 flex-wrap">
+                <span class="ra-buson-time">{{ item.viagem.data_hora_saida|date:"H:i" }}</span>
+                <div>
+                  <div class="fw-bold text-dark">{{ item.viagem.rota.nome }}</div>
+                  <div class="small text-muted ra-tabular">
+                    {{ item.viagem.data_hora_saida|naturalday }} · {{ item.viagem.data_hora_saida|date:"d/m/Y" }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-2 small">
+              <div class="fw-semibold text-dark ra-tabular">
+                <i class="bi bi-people me-1 text-rotaalt"></i>{{ item.vagas_reservadas }} reservada(s)
+              </div>
+              <div class="text-muted ra-tabular">{{ item.viagem.vagas_disponiveis }} livre(s)</div>
+              <div class="fw-bold ra-tabular" style="color: var(--ra-green-700);">
+                Prev: R$ {{ item.faturamento_previsto }}
+              </div>
+            </div>
+
+            <div class="col-md-2 text-md-end">
+              <a href="{% url 'transporte:operacao_viagem' item.viagem.id %}" class="btn btn-outline-rotaalt btn-sm w-100">
+                Gerenciar Viagem <i class="bi bi-chevron-right"></i>
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if viagens.has_other_pages %}
+      <nav aria-label="Paginação da escala" class="mt-4">
+        <ul class="pagination justify-content-center">
+          {% if viagens.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ viagens.previous_page_number }}&status={{ status_filtro }}&data={{ data_filtro|urlencode }}">Anterior</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+          {% endif %}
+
+          {% for num in viagens.paginator.page_range %}
+            <li class="page-item {% if viagens.number == num %}active{% endif %}">
+              <a class="page-link" href="?page={{ num }}&status={{ status_filtro }}&data={{ data_filtro|urlencode }}">{{ num }}</a>
+            </li>
+          {% endfor %}
+
+          {% if viagens.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ viagens.next_page_number }}&status={{ status_filtro }}&data={{ data_filtro|urlencode }}">Próxima</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Próxima</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="card p-5 text-center">
+      <div class="mx-auto mb-3 ra-auth-icon ra-auth-icon--brand">
+        <i class="bi bi-calendar-x"></i>
+      </div>
+      <h2 class="h5 mb-2">Nenhuma viagem encontrada neste filtro</h2>
+      <p class="text-muted small mb-3">Tente selecionar outra data ou exibir todas as suas viagens.</p>
+      <div>
+        <a href="?status=todas" class="btn btn-rotaalt px-4">Ver todas as viagens</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

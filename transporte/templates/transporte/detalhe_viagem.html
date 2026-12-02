@@ -4,134 +4,213 @@
 
 {% block conteudo %}
 <div class="container">
-  <!-- Navegacao simples de retorno -->
-  <nav aria-label="breadcrumb" class="mb-3">
+  <nav aria-label="breadcrumb">
     <ol class="breadcrumb small">
-      <li class="breadcrumb-item"><a href="{% url 'transporte:home' %}" class="text-decoration-none">Início</a></li>
-      <li class="breadcrumb-item"><a href="{% url 'transporte:lista_viagens' %}" class="text-decoration-none">Viagens</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'transporte:home' %}">Início</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'transporte:lista_viagens' %}">Viagens &amp; Rotas</a></li>
       <li class="breadcrumb-item active" aria-current="page">Detalhes da Viagem</li>
     </ol>
   </nav>
 
   <div class="row g-4">
-    <!-- Coluna esquerda: dados principais da viagem -->
+    <!-- Coluna esquerda: dados principais e itinerário -->
     <div class="col-lg-8">
-      <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white py-3">
-          <span class="badge bg-secondary mb-1">{{ viagem.rota.operador.sigla }}</span>
-          <h2 class="h4 fw-bold text-rotaalt mb-0">{{ viagem.rota.nome }}</h2>
-        </div>
-        <div class="card-body">
-          <div class="row g-3 mb-3">
-            <div class="col-sm-6">
-              <small class="text-muted d-block">Data e Horário de Saída</small>
-              <strong class="fs-6 text-dark">
-                <i class="bi bi-clock me-1 text-rotaalt"></i>
-                {{ viagem.data_hora_saida|date:"d/m/Y" }} às {{ viagem.data_hora_saida|date:"H:i" }}
-              </strong>
-            </div>
-            <div class="col-sm-6">
-              <small class="text-muted d-block">Status</small>
-              <span class="badge {% if viagem.status == 'agendada' %}bg-primary{% elif viagem.status == 'concluida' %}bg-success{% else %}bg-secondary{% endif %}">
-                {{ viagem.get_status_display }}
+      <div class="card shadow-sm border-0 mb-4 overflow-hidden">
+        <div class="ra-detail-hero">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <span class="ra-badge ra-badge-coop">{{ viagem.rota.operador.sigla }}</span>
+            {% if viagem.status == 'agendada' %}
+              <span class="ra-badge ra-badge-info">
+                <span class="ra-status-dot"></span>{{ viagem.get_status_display }}
               </span>
-            </div>
+            {% elif viagem.status == 'concluida' %}
+              <span class="ra-badge ra-badge-success">
+                <span class="ra-status-dot"></span>{{ viagem.get_status_display }}
+              </span>
+            {% elif viagem.status == 'cancelada' %}
+              <span class="ra-badge ra-badge-danger">
+                <span class="ra-status-dot"></span>{{ viagem.get_status_display }}
+              </span>
+            {% else %}
+              <span class="ra-badge ra-badge-warning">
+                <span class="ra-status-dot"></span>{{ viagem.get_status_display }}
+              </span>
+            {% endif %}
           </div>
 
+          <h1 class="h3 mb-2">{{ viagem.rota.nome }}</h1>
+
+          <div class="d-flex flex-wrap align-items-center gap-2 small">
+            <span class="ra-time-pill">
+              <i class="bi bi-calendar-event text-rotaalt"></i>
+              {{ viagem.data_hora_saida|date:"d/m/Y" }}
+            </span>
+            <span class="ra-time-pill">
+              <i class="bi bi-clock text-rotaalt"></i>
+              Saída às {{ viagem.data_hora_saida|date:"H:i" }}
+            </span>
+          </div>
+        </div>
+
+        <div class="card-body p-4">
           {% if viagem.observacoes %}
-            <div class="alert alert-light border small">
+            <div class="alert ra-alert alert-info small mb-4">
+              <i class="bi bi-info-circle-fill me-2"></i>
               <strong>Observações:</strong> {{ viagem.observacoes }}
             </div>
           {% endif %}
 
-          <hr>
-
-          <!-- Informacoes do veiculo e motorista -->
-          <h5 class="h6 fw-bold text-secondary mb-3">Informações do Transporte</h5>
-          <div class="row g-2 small">
+          <!-- Informações do veículo e motorista -->
+          <h2 class="h6 text-uppercase text-muted mb-3" style="letter-spacing: .04em;">Informações do Transporte</h2>
+          <div class="row g-3">
             <div class="col-md-6">
-              <p class="mb-1"><strong>Veículo:</strong> {{ viagem.veiculo.modelo }} ({{ viagem.veiculo.get_tipo_display }})</p>
-              <p class="mb-1"><strong>Placa:</strong> {{ viagem.veiculo.placa }}</p>
+              <div class="ra-info-tile d-flex align-items-start gap-3">
+                <span class="ra-info-icon">
+                  <i class="bi bi-bus-front-fill"></i>
+                </span>
+                <div class="small">
+                  <div class="text-muted">Veículo</div>
+                  <div class="fw-bold text-dark">{{ viagem.veiculo.modelo }}</div>
+                  <div class="text-muted">{{ viagem.veiculo.get_tipo_display }} · Placa {{ viagem.veiculo.placa }}</div>
+                  <div class="text-muted">Capacidade: {{ viagem.veiculo.capacidade }} passageiros</div>
+                </div>
+              </div>
             </div>
+
             <div class="col-md-6">
-              <p class="mb-1"><strong>Motorista:</strong> {{ viagem.motorista.perfil.usuario.get_full_name|default:viagem.motorista.perfil.usuario.username }}</p>
-              <p class="mb-1"><strong>Categoria CNH:</strong> {{ viagem.motorista.categoria_cnh }}</p>
+              <div class="ra-info-tile d-flex align-items-start gap-3">
+                <span class="ra-info-icon">
+                  <i class="bi bi-person-badge-fill"></i>
+                </span>
+                <div class="small">
+                  <div class="text-muted">Motorista</div>
+                  <div class="fw-bold text-dark">{{ viagem.motorista.perfil.usuario.get_full_name|default:viagem.motorista.perfil.usuario.username }}</div>
+                  <div class="text-muted">Habilitação: CNH Cat. {{ viagem.motorista.categoria_cnh }}</div>
+                  <div class="text-muted">{{ viagem.rota.operador.nome|truncatechars:42 }}</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Card com o roteiro das paradas em ordem -->
-      <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3">
-          <h5 class="h6 fw-bold text-dark mb-0">Itinerário e Paradas da Rota</h5>
+      <!-- Roteiro das paradas em linha do tempo vertical -->
+      <div class="card shadow-sm border-0 overflow-hidden">
+        <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">
+          <h2 class="h6 mb-0">
+            <i class="bi bi-signpost-2 me-2 text-rotaalt"></i>Itinerário e Acompanhamento da Viagem
+          </h2>
+          {% if paradas %}
+            <span class="ra-badge ra-badge-coop ra-tabular">{{ total_paradas_passadas }}/{{ paradas|length }} concluída(s)</span>
+          {% endif %}
         </div>
         <div class="card-body p-0">
+          {% if ultima_parada_passada %}
+            <div class="alert ra-alert alert-success m-3 mb-0 small d-flex align-items-center gap-2">
+              <i class="bi bi-geo-alt-fill fs-5"></i>
+              <div>
+                <strong>Localização informada pelo motorista:</strong> já passou por <strong>{{ ultima_parada_passada.ordem }}º · {{ ultima_parada_passada.parada.nome }}</strong>.
+              </div>
+            </div>
+          {% elif viagem.status == 'em_andamento' %}
+            <div class="alert ra-alert alert-info m-3 mb-0 small d-flex align-items-center gap-2">
+              <i class="bi bi-clock-history fs-5"></i>
+              <div>Viagem em andamento — aguardando o motorista marcar a primeira parada percorrida.</div>
+            </div>
+          {% endif %}
+
           {% if paradas %}
-            <ul class="list-group list-group-flush">
+            <ul class="ra-timeline">
               {% for parada_rota in paradas %}
-                <li class="list-group-item d-flex align-items-start gap-3 py-3">
-                  <!-- Numero da ordem da parada -->
-                  <span class="badge rounded-pill bg-light text-rotaalt border border-success fw-bold fs-6">
-                    {{ parada_rota.ordem }}º
-                  </span>
-                  <div>
-                    <strong class="text-dark d-block">{{ parada_rota.parada.nome }}</strong>
+                <li class="ra-timeline-item">
+                  {% if parada_rota.parada.id in paradas_concluidas_ids %}
+                    <span class="ra-timeline-marker bg-success text-white border-success" title="Motorista já passou por este ponto">
+                      <i class="bi bi-check-lg"></i>
+                    </span>
+                  {% else %}
+                    <span class="ra-timeline-marker ra-tabular">{{ parada_rota.ordem }}</span>
+                  {% endif %}
+                  <div class="flex-grow-1">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                      <strong class="text-dark">{{ parada_rota.parada.nome }}</strong>
+                      <div class="d-flex align-items-center gap-2">
+                        {% if parada_rota.parada.id in paradas_concluidas_ids %}
+                          <span class="ra-badge ra-badge-success">
+                            <i class="bi bi-check-circle-fill"></i>Já passou
+                          </span>
+                        {% endif %}
+                        {% if parada_rota.tempo_estimado %}
+                          <span class="ra-badge ra-badge-coop ra-tabular">
+                            <i class="bi bi-stopwatch"></i>{{ parada_rota.tempo_estimado }}
+                          </span>
+                        {% endif %}
+                      </div>
+                    </div>
                     {% if parada_rota.parada.endereco %}
-                      <small class="text-muted d-block">{{ parada_rota.parada.endereco }}</small>
+                      <div class="text-muted small mt-1">{{ parada_rota.parada.endereco }}</div>
                     {% endif %}
-                    {% if parada_rota.tempo_estimado %}
-                      <small class="text-secondary">
-                        <i class="bi bi-stopwatch me-1"></i>Tempo estimado: {{ parada_rota.tempo_estimado }}
-                      </small>
+                    {% if parada_rota.parada.referencia %}
+                      <div class="text-muted small">
+                        <i class="bi bi-pin-map me-1"></i>{{ parada_rota.parada.referencia }}
+                      </div>
                     {% endif %}
                   </div>
                 </li>
               {% endfor %}
             </ul>
           {% else %}
-            <div class="p-3 text-muted small">Nenhuma parada detalhada cadastrada para esta rota.</div>
+            <div class="p-4 text-muted small">Nenhuma parada detalhada cadastrada para esta rota.</div>
           {% endif %}
         </div>
       </div>
     </div>
 
-    <!-- Coluna direita: card com valor e botao de reserva -->
+    <!-- Coluna direita: resumo de tarifa e botão de reserva -->
     <div class="col-lg-4">
-      <div class="card shadow-sm border-0 sticky-top" style="top: 20px;">
-        <div class="card-body p-4 text-center">
-          <small class="text-muted d-block mb-1">Preço por passageiro</small>
-          <div class="display-6 fw-bold text-rotaalt mb-2">R$ {{ viagem.preco }}</div>
+      <div class="card border-0 sticky-top ra-booking-card {% if viagem.vagas_disponiveis <= 0 %}ra-booking-card--soldout{% endif %}" style="top: 84px;">
+        <div class="card-body p-4">
+          <div class="text-center pb-3 border-bottom mb-3">
+            <span class="ra-price-caption mb-1">Preço por passageiro</span>
+            <div class="display-6 fw-extrabold ra-tabular mb-2" style="color: var(--ra-ink);">R$ {{ viagem.preco }}</div>
 
-          <div class="mb-3">
-            {% if viagem.vagas_disponiveis > 0 %}
-              <span class="badge bg-success-subtle text-success border border-success px-3 py-2 fs-6">
-                {{ viagem.vagas_disponiveis }} vagas disponíveis
+            {% if viagem.vagas_disponiveis > 3 %}
+              <span class="ra-badge ra-badge-success ra-tabular px-3 py-2">
+                <span class="ra-status-dot"></span>{{ viagem.vagas_disponiveis }} vagas disponíveis
+              </span>
+            {% elif viagem.vagas_disponiveis > 0 %}
+              <span class="ra-badge ra-badge-warning ra-tabular px-3 py-2">
+                <span class="ra-status-dot"></span>Últimas {{ viagem.vagas_disponiveis }} vaga(s)
               </span>
             {% else %}
-              <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-2 fs-6">
-                Esgotado
+              <span class="ra-badge ra-badge-danger px-3 py-2">
+                <span class="ra-status-dot"></span>Esgotado
               </span>
             {% endif %}
           </div>
 
-          <div class="d-grid gap-2">
+          <div class="d-grid gap-2 mb-3">
             {% if viagem.vagas_disponiveis > 0 %}
               <a href="{% url 'reservas:reservar_viagem' viagem.id %}" class="btn btn-rotaalt py-2 fw-semibold">
-                <i class="bi bi-ticket-perforated me-1"></i> Reservar Assento
+                <i class="bi bi-ticket-perforated me-1"></i>Reservar Assento
               </a>
             {% else %}
               <button class="btn btn-secondary py-2" disabled>Sem vagas no momento</button>
             {% endif %}
 
-            <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-outline-secondary py-2 btn-sm">
-              Voltar para a lista
+            <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-outline-ink py-2 btn-sm">
+              <i class="bi bi-arrow-left me-1"></i>Voltar para a lista
             </a>
           </div>
 
-          <div class="mt-3 text-start small text-muted border-top pt-3">
-            <p class="mb-1"><i class="bi bi-shield-check text-success me-1"></i> Pagamento na viagem</p>
-            <p class="mb-0"><i class="bi bi-info-circle text-primary me-1"></i> Cancelamento grátis até a saída</p>
+          <div class="small text-muted d-flex flex-column gap-2 pt-2 border-top">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-shield-check" style="color: var(--ra-green-700);"></i>
+              <span>Pagamento combinado direto na viagem</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-arrow-counterclockwise text-rotaalt"></i>
+              <span>Cancelamento grátis antes da saída</span>
+            </div>
           </div>
         </div>
       </div>

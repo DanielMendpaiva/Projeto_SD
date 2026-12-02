@@ -1,15 +1,17 @@
 {% extends "base.html" %}
+{% load humanize %}
 
 {% block titulo %}Minhas Reservas - RotaAlt{% endblock %}
 
 {% block conteudo %}
 <div class="container">
-  <div class="d-flex justify-content-between align-items-center mb-4">
+  <div class="ra-page-header">
     <div>
-      <h2 class="fw-bold text-rotaalt mb-1">
-        <i class="bi bi-bookmark-check me-2"></i>Minhas Reservas
-      </h2>
-      <p class="text-muted mb-0">Acompanhe suas reservas de passagens e avalie suas viagens concluídas.</p>
+      <h1 class="h3 mb-1 d-flex align-items-center gap-2">
+        <i class="bi bi-bookmark-check text-rotaalt"></i>
+        <span>Minhas Reservas</span>
+      </h1>
+      <p class="text-muted small mb-0">Acompanhe suas passagens reservadas e avalie suas viagens concluídas.</p>
     </div>
     <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-rotaalt">
       <i class="bi bi-search me-1"></i>Buscar Viagens
@@ -17,10 +19,11 @@
   </div>
 
   {% if reservas %}
-    <div class="card shadow-sm border-0">
+    <!-- Tabela para desktop -->
+    <div class="ra-table-card d-none d-md-block">
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
+        <table class="table table-hover ra-table align-middle mb-0">
+          <thead>
             <tr>
               <th>Operador</th>
               <th>Rota</th>
@@ -35,27 +38,43 @@
             {% for reserva in reservas %}
               <tr>
                 <td>
-                  <span class="badge bg-secondary">{{ reserva.viagem.rota.operador.sigla }}</span>
+                  <span class="ra-badge ra-badge-coop">{{ reserva.viagem.rota.operador.sigla }}</span>
                 </td>
-                <td class="fw-semibold">{{ reserva.viagem.rota.nome }}</td>
                 <td>
-                  {{ reserva.viagem.data_hora_saida|date:"d/m/Y" }} às {{ reserva.viagem.data_hora_saida|date:"H:i" }}
+                  <a href="{% url 'transporte:detalhe_viagem' reserva.viagem.id %}" class="fw-bold text-dark text-decoration-none">
+                    {{ reserva.viagem.rota.nome }}
+                  </a>
                 </td>
-                <td class="text-center">{{ reserva.quantidade_vagas }}</td>
-                <td class="fw-semibold text-rotaalt">R$ {{ reserva.valor_total }}</td>
+                <td class="ra-tabular">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted">{{ reserva.viagem.data_hora_saida|date:"d/m/Y" }}</span>
+                    <span class="ra-time-pill">{{ reserva.viagem.data_hora_saida|date:"H:i" }}</span>
+                  </div>
+                </td>
+                <td class="text-center fw-semibold ra-tabular">{{ reserva.quantidade_vagas }}</td>
+                <td class="fw-bold text-dark ra-tabular">R$ {{ reserva.valor_total }}</td>
                 <td>
                   {% if reserva.status == 'confirmada' %}
-                    <span class="badge bg-primary">Confirmada</span>
+                    <span class="ra-badge ra-badge-info">
+                      <span class="ra-status-dot"></span>Confirmada
+                    </span>
                   {% elif reserva.status == 'utilizada' %}
-                    <span class="badge bg-success">Utilizada</span>
+                    <span class="ra-badge ra-badge-success">
+                      <span class="ra-status-dot"></span>Utilizada
+                    </span>
                   {% elif reserva.status == 'cancelada' %}
-                    <span class="badge bg-danger">Cancelada</span>
+                    <span class="ra-badge ra-badge-danger">
+                      <span class="ra-status-dot"></span>Cancelada
+                    </span>
                   {% else %}
-                    <span class="badge bg-secondary">{{ reserva.status }}</span>
+                    <span class="ra-badge ra-badge-coop">{{ reserva.status }}</span>
                   {% endif %}
                 </td>
                 <td class="text-end">
                   <div class="d-inline-flex gap-2 align-items-center">
+                    <a href="{% url 'transporte:detalhe_viagem' reserva.viagem.id %}" class="btn btn-sm btn-outline-ink" title="Ver detalhes e acompanhamento da viagem">
+                      <i class="bi bi-geo-alt me-1"></i>Detalhes
+                    </a>
                     {% if reserva.status == 'confirmada' %}
                       <a href="{% url 'reservas:cancelar_reserva' reserva.id %}"
                          class="btn btn-sm btn-outline-danger"
@@ -66,8 +85,8 @@
 
                     {% if reserva.status == 'utilizada' or reserva.viagem.status == 'concluida' %}
                       {% if reserva.viagem.id in viagens_avaliadas %}
-                        <span class="badge bg-success">
-                          <i class="bi bi-star-fill me-1"></i>Avaliada
+                        <span class="ra-badge ra-badge-success">
+                          <i class="bi bi-star-fill"></i>Avaliada
                         </span>
                       {% else %}
                         <a href="{% url 'reservas:avaliar_viagem' reserva.id %}" class="btn btn-sm btn-outline-rotaalt">
@@ -83,13 +102,106 @@
         </table>
       </div>
     </div>
+
+    <!-- Cards para mobile -->
+    <div class="d-md-none d-flex flex-column gap-3">
+      {% for reserva in reservas %}
+        <article class="card ra-trip-card">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+              <span class="ra-badge ra-badge-coop">{{ reserva.viagem.rota.operador.sigla }}</span>
+              {% if reserva.status == 'confirmada' %}
+                <span class="ra-badge ra-badge-info">Confirmada</span>
+              {% elif reserva.status == 'utilizada' %}
+                <span class="ra-badge ra-badge-success">Utilizada</span>
+              {% elif reserva.status == 'cancelada' %}
+                <span class="ra-badge ra-badge-danger">Cancelada</span>
+              {% else %}
+                <span class="ra-badge ra-badge-coop">{{ reserva.status }}</span>
+              {% endif %}
+            </div>
+
+            <a href="{% url 'transporte:detalhe_viagem' reserva.viagem.id %}" class="ra-trip-title d-block text-decoration-none mb-2">
+              {{ reserva.viagem.rota.nome }}
+            </a>
+
+            <div class="ra-trip-meta mb-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="small text-muted ra-tabular">{{ reserva.viagem.data_hora_saida|date:"d/m/Y" }}</span>
+                <span class="ra-time-pill">{{ reserva.viagem.data_hora_saida|date:"H:i" }}</span>
+              </div>
+              <div class="small text-muted mt-1 ra-tabular">{{ reserva.quantidade_vagas }} vaga(s)</div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div class="ra-price-value fs-5">R$ {{ reserva.valor_total }}</div>
+              <div class="d-flex gap-2 align-items-center">
+                <a href="{% url 'transporte:detalhe_viagem' reserva.viagem.id %}" class="btn btn-sm btn-outline-ink">
+                  Detalhes
+                </a>
+                {% if reserva.status == 'confirmada' %}
+                  <a href="{% url 'reservas:cancelar_reserva' reserva.id %}"
+                     class="btn btn-sm btn-outline-danger"
+                     onclick="return confirm('Deseja realmente cancelar esta reserva?')">
+                    Cancelar
+                  </a>
+                {% endif %}
+                {% if reserva.status == 'utilizada' or reserva.viagem.status == 'concluida' %}
+                  {% if reserva.viagem.id in viagens_avaliadas %}
+                    <span class="ra-badge ra-badge-success"><i class="bi bi-star-fill"></i>Avaliada</span>
+                  {% else %}
+                    <a href="{% url 'reservas:avaliar_viagem' reserva.id %}" class="btn btn-sm btn-outline-rotaalt">
+                      <i class="bi bi-star me-1"></i>Avaliar
+                    </a>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if reservas.has_other_pages %}
+      <nav aria-label="Paginação de reservas" class="mt-4">
+        <ul class="pagination justify-content-center">
+          {% if reservas.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ reservas.previous_page_number }}">Anterior</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+          {% endif %}
+
+          {% for num in reservas.paginator.page_range %}
+            {% if reservas.number == num %}
+              <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% elif num >= reservas.number|add:"-2" and num <= reservas.number|add:"2" %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+              </li>
+            {% endif %}
+          {% endfor %}
+
+          {% if reservas.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ reservas.next_page_number }}">Próxima</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Próxima</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    {% endif %}
   {% else %}
-    <div class="card shadow-sm border-0 text-center py-5">
+    <div class="card shadow-sm border-0 text-center py-5 px-3">
       <div class="card-body">
-        <i class="bi bi-ticket-detailed display-4 text-muted mb-3 d-block"></i>
-        <h5 class="fw-bold">Você ainda não possui reservas</h5>
-        <p class="text-muted mb-4">Explore as viagens disponíveis e reserve sua vaga de forma rápida.</p>
-        <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-rotaalt">
+        <div class="mx-auto ra-auth-icon ra-auth-icon--brand">
+          <i class="bi bi-ticket-detailed"></i>
+        </div>
+        <h2 class="h5 fw-bold">Você ainda não possui reservas</h2>
+        <p class="text-muted small mb-4">Explore as viagens disponíveis e reserve sua vaga de forma rápida.</p>
+        <a href="{% url 'transporte:lista_viagens' %}" class="btn btn-rotaalt px-4">
           <i class="bi bi-search me-1"></i>Buscar Viagens
         </a>
       </div>

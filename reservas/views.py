@@ -1,15 +1,31 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.utils import timezone
+from django.urls import reverse
+
+from contas.adapters import cadastro_incompleto
 
 from transporte.models import Viagem
 from .models import Reserva, Avaliacao
 from .forms import ReservaForm, AvaliacaoForm
 
 
+def _eh_motorista(usuario):
+    perfil = getattr(usuario, 'perfil', None)
+    return bool(perfil and perfil.tipo == 'motorista' and hasattr(perfil, 'motorista'))
+
+
 @login_required
 def reservar_viagem(request, viagem_id):
+    if _eh_motorista(request.user):
+        return redirect('transporte:painel_motorista')
+    # Quem entrou pelo Google precisa informar CPF, telefone e nascimento antes de reservar
+    if cadastro_incompleto(request.user):
+        messages.info(request, 'Complete seu cadastro para poder reservar uma viagem.')
+        return redirect(f"{reverse('contas:completar_cadastro')}?next={request.path}")
+
     viagem = get_object_or_404(Viagem, id=viagem_id)
 
     # Verifica se o passageiro já tem reserva para esta viagem
@@ -61,6 +77,8 @@ def reservar_viagem(request, viagem_id):
 
 @login_required
 def minhas_reservas(request):
+    if _eh_motorista(request.user):
+        return redirect('transporte:painel_motorista')
     reservas = Reserva.objects.filter(
         passageiro=request.user
     ).select_related(
@@ -71,14 +89,19 @@ def minhas_reservas(request):
         passageiro=request.user
     ).values_list('viagem_id', flat=True)
 
+    paginator = Paginator(reservas, 10)
+    reservas_paginadas = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'reservas/minhas_reservas.html', {
-        'reservas': reservas,
+        'reservas': reservas_paginadas,
         'viagens_avaliadas': list(viagens_avaliadas),
     })
 
 
 @login_required
 def cancelar_reserva(request, reserva_id):
+    if _eh_motorista(request.user):
+        return redirect('transporte:painel_motorista')
     reserva = get_object_or_404(Reserva, id=reserva_id, passageiro=request.user)
 
     if reserva.status == 'confirmada':
@@ -99,6 +122,8 @@ def cancelar_reserva(request, reserva_id):
 
 @login_required
 def avaliar_viagem(request, reserva_id):
+    if _eh_motorista(request.user):
+        return redirect('transporte:painel_motorista')
     reserva = get_object_or_404(Reserva, id=reserva_id, passageiro=request.user)
 
     if Avaliacao.objects.filter(viagem=reserva.viagem, passageiro=request.user).exists():
