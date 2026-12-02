@@ -3,3 +3,6 @@ Django>=4.2,<5.0
 
 # Biblioteca para gerar dados ficticios realistas no banco de dados (usada no populate.py)
 Faker>=19.0
+
+# Login social com Google integrado ao django.contrib.auth
+django-allauth[socialaccount]>=65.0,<66

@@ -1,6 +1,7 @@
 """
 Configurações do Django para o projeto RotaAlt.
 """
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -22,6 +23,12 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sites',
+    # Login social (Google) via django-allauth
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google',
     # Apps do RotaAlt
     'contas',
     'transporte',
@@ -36,6 +43,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 ROOT_URLCONF = 'rotaalt.urls'
@@ -94,4 +102,42 @@ LOGOUT_REDIRECT_URL = 'transporte:home'
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = 'noreply@rotaalt.com'
 
+# ==========================================
+# Login com Google (django-allauth)
+# ==========================================
+SITE_ID = 1
 
+AUTHENTICATION_BACKENDS = [
+    # Login tradicional (usuário e senha) usado pela view contas:login
+    'django.contrib.auth.backends.ModelBackend',
+    # Login social do allauth
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+
+# As credenciais NÃO ficam no código: defina as variáveis de ambiente
+# GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET antes de rodar o servidor.
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'APP': {
+            'client_id': os.environ.get('GOOGLE_CLIENT_ID', ''),
+            'secret': os.environ.get('GOOGLE_CLIENT_SECRET', ''),
+        },
+        'SCOPE': ['profile', 'email'],
+        'AUTH_PARAMS': {'access_type': 'online', 'prompt': 'select_account'},
+    }
+}
+
+# Vai direto para o Google ao clicar no botão (sem tela intermediária)
+SOCIALACCOUNT_LOGIN_ON_GET = True
+# Se já existir um usuário com o mesmo e-mail, conecta a conta Google a ele
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+# Cria o usuário automaticamente com os dados do Google (sem formulário do allauth)
+SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_EMAIL_VERIFICATION = 'none'
+ACCOUNT_LOGIN_METHODS = {'username', 'email'}
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
+# Garante o Perfil e manda para "completar cadastro" quando faltar CPF etc.
+ACCOUNT_ADAPTER = 'contas.adapters.RotaAltAccountAdapter'
+SOCIALACCOUNT_ADAPTER = 'contas.adapters.RotaAltSocialAccountAdapter'

@@ -2,6 +2,9 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
+from django.urls import reverse
+
+from contas.adapters import cadastro_incompleto
 
 from transporte.models import Viagem
 from .models import Reserva, Avaliacao
@@ -10,6 +13,11 @@ from .forms import ReservaForm, AvaliacaoForm
 
 @login_required
 def reservar_viagem(request, viagem_id):
+    # Quem entrou pelo Google precisa informar CPF, telefone e nascimento antes de reservar
+    if cadastro_incompleto(request.user):
+        messages.info(request, 'Complete seu cadastro para poder reservar uma viagem.')
+        return redirect(f"{reverse('contas:completar_cadastro')}?next={request.path}")
+
     viagem = get_object_or_404(Viagem, id=viagem_id)
 
     # Verifica se o passageiro já tem reserva para esta viagem

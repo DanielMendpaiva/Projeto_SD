@@ -88,6 +88,25 @@ Abra o navegador do seu computador e acesse:
 
 ---
 
+## Login com Google (opcional)
+
+O login social usa o `django-allauth` integrado ao `django.contrib.auth`.
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), configure a **Tela de consentimento OAuth** (tipo Externo, modo de teste, adicionando os e-mails da equipe como usuários de teste).
+2. Em **Credenciais → Criar credenciais → ID do cliente OAuth → Aplicativo da Web**, cadastre:
+   * Origem JavaScript autorizada: `http://localhost:8000`
+   * URI de redirecionamento autorizado: `http://localhost:8000/accounts/google/login/callback/`
+3. Antes de iniciar o servidor (dentro da VM), exporte as credenciais — **não as coloque no código nem no Git**:
+```bash
+export GOOGLE_CLIENT_ID="seu-id.apps.googleusercontent.com"
+export GOOGLE_CLIENT_SECRET="seu-secret"
+python manage.py runserver 0.0.0.0:8000
+```
+
+No primeiro acesso pelo Google, o usuário é criado como passageiro e direcionado para **Completar Cadastro** (CPF, telefone e data de nascimento), etapa exigida antes de reservar viagens. Se o e-mail do Google já pertencer a uma conta existente, as contas são vinculadas automaticamente.
+
+---
+
 ## Comandos Úteis do Dia a Dia (no seu computador)
 
 Quando terminar de estudar ou trabalhar no projeto:

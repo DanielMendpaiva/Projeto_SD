@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load socialaccount %}
 
 {% block titulo %}Entrar - RotaAlt{% endblock %}
 
@@ -72,6 +73,19 @@
               </button>
             </div>
           </form>
+
+          <!-- Login com Google (django-allauth) -->
+          <div class="d-flex align-items-center my-3">
+            <hr class="flex-grow-1">
+            <span class="px-2 text-muted small">ou</span>
+            <hr class="flex-grow-1">
+          </div>
+          <div class="d-grid">
+            <a href="{% if request.GET.next %}{% provider_login_url 'google' next=request.GET.next %}{% else %}{% provider_login_url 'google' %}{% endif %}"
+               class="btn btn-outline-secondary btn-lg fs-6 fw-semibold py-2">
+              <i class="bi bi-google me-1"></i>Entrar com Google
+            </a>
+          </div>
         </div>
 
         <div class="card-footer bg-light border-0 py-3 text-center">

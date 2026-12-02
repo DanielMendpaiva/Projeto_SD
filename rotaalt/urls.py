@@ -13,5 +13,6 @@ urlpatterns = [
     path('', include('transporte.urls')),
     path('', include('contas.urls')),
     path('', include('reservas.urls')),
+    path('accounts/', include('allauth.urls')),  # Login com Google (allauth)
     path('admin/', admin.site.urls),
 ]
