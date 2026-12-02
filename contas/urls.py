@@ -9,6 +9,7 @@ urlpatterns = [
     path('cadastro/', views.cadastro_passageiro, name='cadastro'),
     path('login/', views.login_usuario, name='login'),
     path('logout/', views.logout_usuario, name='logout'),
+    path('completar-cadastro/', views.completar_cadastro, name='completar_cadastro'),
 
     # Fluxo de recuperação de senha por e-mail
     path(

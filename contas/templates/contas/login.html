@@ -1,43 +1,44 @@
 {% extends 'base.html' %}
+{% load socialaccount %}
 
 {% block titulo %}Entrar - RotaAlt{% endblock %}
 
 {% block conteudo %}
-<div class="container py-4">
+<div class="container">
   <div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-      
+    <div class="col-md-7 col-lg-5">
+
       <!-- Card de Login -->
-      <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
-        <div class="card-header bg-white border-0 pt-4 pb-2 text-center">
-          <div class="d-inline-flex p-3 rounded-circle bg-light text-success mb-2">
-            <i class="bi bi-person-lock fs-1 text-primary-emphasis"></i>
+      <div class="card ra-auth-card mb-4">
+        <div class="card-header bg-white border-0 pt-4 pb-2 text-center px-4">
+          <div class="ra-auth-icon ra-auth-icon--brand mx-auto">
+            <i class="bi bi-person-lock"></i>
           </div>
-          <h3 class="fw-bold mb-1">Acessar Conta</h3>
-          <p class="text-muted small">Informe seu usuário e senha para entrar no RotaAlt</p>
+          <h1 class="h3 fw-bold mb-1">Acessar Conta</h1>
+          <p class="text-muted small mb-0">Informe seu usuário e senha para entrar no RotaAlt</p>
         </div>
 
-        <div class="card-body px-4 pb-4 pt-2">
+        <div class="card-body px-4 pb-4 pt-3">
           <form method="post" novalidate>
             {% csrf_token %}
 
             {% if form.non_field_errors %}
-              <div class="alert alert-danger py-2 small">
+              <div class="alert ra-alert alert-danger py-2 small mb-3">
                 {{ form.non_field_errors }}
               </div>
             {% endif %}
 
             <!-- Campo Usuário -->
             <div class="mb-3">
-              <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold small text-secondary">
+              <label for="{{ form.username.id_for_label }}" class="form-label">
                 <i class="bi bi-person me-1"></i>Nome de Usuário
               </label>
-              <input type="text" 
-                     name="{{ form.username.name }}" 
-                     id="{{ form.username.id_for_label }}" 
-                     class="form-control form-control-lg fs-6 {% if form.username.errors %}is-invalid{% endif %}"
-                     placeholder="Ex: cliente.maria ou admin" 
-                     required 
+              <input type="text"
+                     name="{{ form.username.name }}"
+                     id="{{ form.username.id_for_label }}"
+                     class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                     placeholder="Ex: cliente.maria ou admin"
+                     required
                      autofocus>
               {% if form.username.errors %}
                 <div class="invalid-feedback small">{{ form.username.errors.0 }}</div>
@@ -46,64 +47,119 @@
 
             <!-- Campo Senha -->
             <div class="mb-3">
-              <label for="{{ form.password.id_for_label }}" class="form-label fw-semibold small text-secondary">
-                <i class="bi bi-key me-1"></i>Senha
-              </label>
-              <input type="password" 
-                     name="{{ form.password.name }}" 
-                     id="{{ form.password.id_for_label }}" 
-                     class="form-control form-control-lg fs-6 {% if form.password.errors %}is-invalid{% endif %}"
-                     placeholder="Sua senha de acesso" 
-                     required>
-              {% if form.password.errors %}
-                <div class="invalid-feedback small">{{ form.password.errors.0 }}</div>
-              {% endif %}
-              <div class="text-end mt-1">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="{{ form.password.id_for_label }}" class="form-label mb-0">
+                  <i class="bi bi-key me-1"></i>Senha
+                </label>
                 <a href="{% url 'contas:password_reset' %}" class="small text-muted text-decoration-none">
                   Esqueci minha senha?
                 </a>
+              </div>
+              <div class="input-group has-validation">
+                <input type="password"
+                       name="{{ form.password.name }}"
+                       id="{{ form.password.id_for_label }}"
+                       class="form-control {% if form.password.errors %}is-invalid{% endif %}"
+                       placeholder="Sua senha de acesso"
+                       required>
+                <button class="btn btn-outline-ink" type="button" id="toggle-password" aria-label="Mostrar ou ocultar senha">
+                  <i class="bi bi-eye"></i>
+                </button>
+                {% if form.password.errors %}
+                  <div class="invalid-feedback small">{{ form.password.errors.0 }}</div>
+                {% endif %}
               </div>
             </div>
 
             <!-- Botão Entrar -->
             <div class="d-grid mt-4">
-              <button type="submit" class="btn btn-primary btn-lg fs-6 fw-semibold py-2">
+              <button type="submit" class="btn btn-rotaalt py-2 fw-semibold">
                 <i class="bi bi-box-arrow-in-right me-1"></i>Entrar
               </button>
             </div>
           </form>
+
+          <!-- Login com Google (django-allauth) -->
+          <div class="d-flex align-items-center my-3">
+            <hr class="flex-grow-1">
+            <span class="px-2 text-muted small">ou</span>
+            <hr class="flex-grow-1">
+          </div>
+          <div class="d-grid">
+            <a href="{% if request.GET.next %}{% provider_login_url 'google' next=request.GET.next %}{% else %}{% provider_login_url 'google' %}{% endif %}"
+               class="btn btn-outline-ink py-2 fw-semibold">
+              <i class="bi bi-google me-1"></i>Entrar com Google
+            </a>
+            {% if google_configurado == False %}
+              <p class="text-muted small text-center mt-2 mb-0">
+                Para testar localmente, defina <code>GOOGLE_CLIENT_ID</code> e <code>GOOGLE_CLIENT_SECRET</code> no arquivo <code>.env</code>.
+              </p>
+            {% endif %}
+          </div>
         </div>
 
-        <div class="card-footer bg-light border-0 py-3 text-center">
+        <div class="card-footer border-0 py-3 text-center" style="background: var(--ra-surface-muted);">
           <span class="text-muted small">Ainda não tem cadastro?</span>
-          <a href="{% url 'contas:cadastro' %}" class="small fw-semibold text-decoration-none ms-1">
+          <a href="{% url 'contas:cadastro' %}" class="small fw-semibold text-rotaalt text-decoration-none ms-1">
             Crie sua conta aqui
           </a>
         </div>
       </div>
 
       <!-- Guia Rápido de Acesso para Testes e Apresentação -->
-      <div class="card border border-warning-subtle bg-warning-subtle rounded-3 p-3 small">
-        <h6 class="fw-bold text-dark d-flex align-items-center gap-2 mb-2">
-          <i class="bi bi-info-circle-fill text-warning fs-5"></i>
+      <div class="ra-demo-box small">
+        <h2 class="h6 fw-bold text-dark d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-info-circle-fill" style="color: var(--ra-orange-700);"></i>
           <span>Contas de Teste Pré-configuradas</span>
-        </h6>
-        <p class="text-muted mb-2">Use qualquer um dos acessos abaixo (a senha de todos os testes é <code>senha123</code>, exceto admin):</p>
-        
-        <ul class="list-unstyled mb-0 d-flex flex-column gap-1">
-          <li>
-            <strong>Administrador:</strong> <code>admin</code> | Senha: <code>admin123</code>
-          </li>
-          <li>
-            <strong>Cliente / Passageiro:</strong> <code>cliente.maria</code> ou <code>cliente.joao</code> | Senha: <code>senha123</code>
-          </li>
-          <li>
-            <strong>Motorista:</strong> <code>motorista.carlos</code> ou <code>motorista.antonio</code> | Senha: <code>senha123</code>
-          </li>
+        </h2>
+        <p class="text-muted mb-2">Clique para preencher rapidamente ou digite uma das credenciais abaixo:</p>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="ra-demo-fill" data-user="cliente.maria" data-pass="senha123">
+            <i class="bi bi-person me-1"></i>Passageiro (Maria)
+          </button>
+          <button type="button" class="ra-demo-fill" data-user="motorista.carlos" data-pass="senha123">
+            <i class="bi bi-truck-front me-1"></i>Motorista (Carlos)
+          </button>
+          <button type="button" class="ra-demo-fill" data-user="admin" data-pass="admin123">
+            <i class="bi bi-shield-lock me-1"></i>Admin
+          </button>
+        </div>
+
+        <ul class="list-unstyled mb-0 d-flex flex-column gap-1 text-muted">
+          <li><strong>Administrador:</strong> <code>admin</code> · Senha: <code>admin123</code></li>
+          <li><strong>Passageiro:</strong> <code>cliente.maria</code> ou <code>cliente.joao</code> · Senha: <code>senha123</code></li>
+          <li><strong>Motorista:</strong> <code>motorista.carlos</code> ou <code>motorista.antonio</code> · Senha: <code>senha123</code></li>
         </ul>
       </div>
 
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const userInput = document.getElementById("{{ form.username.id_for_label }}");
+    const passInput = document.getElementById("{{ form.password.id_for_label }}");
+    const toggleBtn = document.getElementById("toggle-password");
+
+    if (toggleBtn && passInput) {
+      toggleBtn.addEventListener("click", function () {
+        const isPass = passInput.type === "password";
+        passInput.type = isPass ? "text" : "password";
+        toggleBtn.innerHTML = isPass ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+      });
+    }
+
+    document.querySelectorAll(".ra-demo-fill").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (userInput) userInput.value = btn.getAttribute("data-user") || "";
+        if (passInput) passInput.value = btn.getAttribute("data-pass") || "";
+        if (userInput) userInput.focus();
+      });
+    });
+  });
+</script>
 {% endblock %}

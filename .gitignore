@@ -40,5 +40,16 @@ pyrightconfig.json
 Thumbs.db
 desktop.ini
 
-# 7. Arquivos de logs
+# 7. Arquivos de logs e estaticos coletados
 *.log
+staticfiles/
+
+# 8. Ambiente Docker, segredos e certificados locais/producao
+.env
+.env.prod
+.data/
+data/
+*.pem
+*.key
+infra/secrets/prod/
+infra/known_hosts
