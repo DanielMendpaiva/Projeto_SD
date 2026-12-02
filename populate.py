@@ -670,7 +670,24 @@ def criar_viagens(rotas, precos_rotas, veiculos, motoristas, quantidade=120):
             observacoes=f'Linha regular do eixo {rota.descricao.split("|")[0].strip()}.',
         )
         viagens.append(viagem)
-        
+
+    # Garante uma viagem agendada para hoje para o motorista de teste (motorista.carlos)
+    carlos = next((m for m in motoristas if m.perfil.usuario.username == 'motorista.carlos'), None)
+    if carlos:
+        veic_carlos = next((v for v in veiculos if v.operador == carlos.operador and v.ativo), veiculos[0])
+        rota_carlos = rotas[0]
+        viagem_hoje = Viagem.objects.create(
+            rota=rota_carlos,
+            veiculo=veic_carlos,
+            motorista=carlos,
+            data_hora_saida=agora.replace(hour=18, minute=30, second=0, microsecond=0),
+            status='agendada',
+            vagas_disponiveis=max(4, veic_carlos.capacidade - 4),
+            preco=precos_rotas.get(rota_carlos.id, Decimal('20.00')),
+            observacoes='Saída pontual pelo terminal principal.',
+        )
+        viagens.append(viagem_hoje)
+
     print(f'  {len(viagens)} viagens registradas com sucesso.')
     return viagens
 
@@ -683,6 +700,26 @@ def criar_reservas(viagens, usuarios, quantidade=250):
         passageiros = usuarios[:50]
     reservas = []
     pares_usados = set()
+
+    # Garante reservas de teste na viagem agendada para hoje de motorista.carlos
+    viagem_carlos = next(
+        (v for v in viagens if v.motorista.perfil.usuario.username == 'motorista.carlos' and v.status == 'agendada'),
+        None,
+    )
+    if viagem_carlos:
+        for uname, st in [('cliente.maria', 'confirmada'), ('cliente.joao', 'confirmada'), ('cliente.ana', 'cancelada')]:
+            cli = next((u for u in passageiros if u.username == uname), None)
+            if cli:
+                res = Reserva.objects.create(
+                    viagem=viagem_carlos,
+                    passageiro=cli,
+                    status=st,
+                    quantidade_vagas=2 if uname == 'cliente.maria' else 1,
+                    data_cancelamento=timezone.now() if st == 'cancelada' else None,
+                )
+                reservas.append(res)
+                pares_usados.add((viagem_carlos.id, cli.id))
+
     tentativas = 0
     while len(reservas) < quantidade and tentativas < quantidade * 3:
         tentativas += 1

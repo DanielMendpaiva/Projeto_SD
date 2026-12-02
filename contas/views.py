@@ -37,9 +37,14 @@ def login_usuario(request):
             login(request, usuario)
             messages.success(request, f'Bem-vindo(a), {usuario.first_name or usuario.username}!')
 
-            # Redireciona para o destino original (next) ou para a home
-            proxima = request.GET.get('next') or 'transporte:home'
-            return redirect(proxima)
+            # Redireciona para o destino original (next), painel do motorista ou home
+            proxima = request.GET.get('next')
+            if proxima:
+                return redirect(proxima)
+            perfil = getattr(usuario, 'perfil', None)
+            if perfil and perfil.tipo == 'motorista' and hasattr(perfil, 'motorista'):
+                return redirect('transporte:painel_motorista')
+            return redirect('transporte:home')
         else:
             messages.error(request, 'Usuário ou senha inválidos. Confira os dados informados.')
     else:

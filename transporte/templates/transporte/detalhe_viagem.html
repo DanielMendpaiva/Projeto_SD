@@ -98,26 +98,53 @@
       <div class="card shadow-sm border-0 overflow-hidden">
         <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">
           <h2 class="h6 mb-0">
-            <i class="bi bi-signpost-2 me-2 text-rotaalt"></i>Itinerário e Paradas da Rota
+            <i class="bi bi-signpost-2 me-2 text-rotaalt"></i>Itinerário e Acompanhamento da Viagem
           </h2>
           {% if paradas %}
-            <span class="ra-badge ra-badge-coop ra-tabular">{{ paradas|length }} parada(s)</span>
+            <span class="ra-badge ra-badge-coop ra-tabular">{{ total_paradas_passadas }}/{{ paradas|length }} concluída(s)</span>
           {% endif %}
         </div>
         <div class="card-body p-0">
+          {% if ultima_parada_passada %}
+            <div class="alert ra-alert alert-success m-3 mb-0 small d-flex align-items-center gap-2">
+              <i class="bi bi-geo-alt-fill fs-5"></i>
+              <div>
+                <strong>Localização informada pelo motorista:</strong> já passou por <strong>{{ ultima_parada_passada.ordem }}º · {{ ultima_parada_passada.parada.nome }}</strong>.
+              </div>
+            </div>
+          {% elif viagem.status == 'em_andamento' %}
+            <div class="alert ra-alert alert-info m-3 mb-0 small d-flex align-items-center gap-2">
+              <i class="bi bi-clock-history fs-5"></i>
+              <div>Viagem em andamento — aguardando o motorista marcar a primeira parada percorrida.</div>
+            </div>
+          {% endif %}
+
           {% if paradas %}
             <ul class="ra-timeline">
               {% for parada_rota in paradas %}
                 <li class="ra-timeline-item">
-                  <span class="ra-timeline-marker ra-tabular">{{ parada_rota.ordem }}</span>
+                  {% if parada_rota.parada.id in paradas_concluidas_ids %}
+                    <span class="ra-timeline-marker bg-success text-white border-success" title="Motorista já passou por este ponto">
+                      <i class="bi bi-check-lg"></i>
+                    </span>
+                  {% else %}
+                    <span class="ra-timeline-marker ra-tabular">{{ parada_rota.ordem }}</span>
+                  {% endif %}
                   <div class="flex-grow-1">
                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                       <strong class="text-dark">{{ parada_rota.parada.nome }}</strong>
-                      {% if parada_rota.tempo_estimado %}
-                        <span class="ra-badge ra-badge-coop ra-tabular">
-                          <i class="bi bi-stopwatch"></i>{{ parada_rota.tempo_estimado }}
-                        </span>
-                      {% endif %}
+                      <div class="d-flex align-items-center gap-2">
+                        {% if parada_rota.parada.id in paradas_concluidas_ids %}
+                          <span class="ra-badge ra-badge-success">
+                            <i class="bi bi-check-circle-fill"></i>Já passou
+                          </span>
+                        {% endif %}
+                        {% if parada_rota.tempo_estimado %}
+                          <span class="ra-badge ra-badge-coop ra-tabular">
+                            <i class="bi bi-stopwatch"></i>{{ parada_rota.tempo_estimado }}
+                          </span>
+                        {% endif %}
+                      </div>
                     </div>
                     {% if parada_rota.parada.endereco %}
                       <div class="text-muted small mt-1">{{ parada_rota.parada.endereco }}</div>
