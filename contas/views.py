@@ -26,8 +26,11 @@ def cadastro_passageiro(request):
 
 
 def login_usuario(request):
-    # Se o usuário já estiver logado, redireciona para o início
+    # Se o usuário já estiver logado, redireciona direto para seu painel
     if request.user.is_authenticated:
+        perfil = getattr(request.user, 'perfil', None)
+        if perfil and perfil.tipo == 'motorista' and hasattr(perfil, 'motorista'):
+            return redirect('transporte:painel_motorista')
         return redirect('transporte:home')
 
     if request.method == 'POST':
