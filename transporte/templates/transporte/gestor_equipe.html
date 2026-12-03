@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block titulo %}Motoristas e Frota | RotaAlt{% endblock %}
+
+{% block conteudo %}
+<div class="container">
+  {% with titulo_pagina="Motoristas e frota" aba="equipe" %}
+    {% include "transporte/includes/gestor_cabecalho.html" %}
+  {% endwith %}
+
+  <!-- Motoristas -->
+  <div class="card shadow-sm border-0 mb-4 overflow-hidden">
+    <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">
+      <h2 class="h6 mb-0"><i class="bi bi-person-badge text-rotaalt me-2"></i>Motoristas da cooperativa</h2>
+      <span class="ra-badge ra-badge-info ra-tabular">{{ motoristas|length }}</span>
+    </div>
+    {% if motoristas %}
+      <div class="table-responsive">
+        <table class="table table-hover ra-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Motorista / Contato</th>
+              <th>CNH</th>
+              <th class="text-center">Viagens</th>
+              <th class="text-center">Concluídas</th>
+              <th class="text-center">Próximas</th>
+              <th class="text-center">Nota</th>
+              <th>Status</th>
+              <th class="text-end">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in motoristas %}
+              <tr>
+                <td>
+                  <div class="fw-bold text-dark">{{ m.perfil.usuario.get_full_name|default:m.perfil.usuario.username }}</div>
+                  <div class="small text-muted ra-tabular">{{ m.perfil.telefone|default:"Sem telefone" }}</div>
+                </td>
+                <td class="small ra-tabular">{{ m.cnh }} <span class="text-muted">(cat. {{ m.categoria_cnh }})</span></td>
+                <td class="text-center ra-tabular">{{ m.total_viagens }}</td>
+                <td class="text-center ra-tabular">{{ m.concluidas }}</td>
+                <td class="text-center ra-tabular">
+                  {% if m.proximas %}
+                    <a href="{% url 'transporte:painel_gestor' %}?status=agendada&motorista={{ m.id }}" class="text-decoration-none fw-semibold">{{ m.proximas }}</a>
+                  {% else %}0{% endif %}
+                </td>
+                <td class="text-center ra-tabular">
+                  {% if m.media_nota %}
+                    <a href="{% url 'transporte:avaliacoes_gestor' %}?motorista={{ m.id }}" class="text-decoration-none">
+                      <i class="bi bi-star-fill text-warning me-1"></i>{{ m.media_nota|floatformat:1 }}
+                    </a>
+                    <small class="text-muted d-block">{{ m.total_avaliacoes }} aval.</small>
+                  {% else %}
+                    <span class="text-muted small">—</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if m.ativo %}
+                    <span class="ra-badge ra-badge-success">Ativo</span>
+                  {% else %}
+                    <span class="ra-badge ra-badge-danger">Inativo</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <form method="post" action="{% url 'transporte:alternar_motorista_gestor' m.id %}" class="d-inline"
+                        {% if m.ativo %}onsubmit="return confirm('Desativar este motorista? Ele deixará de aparecer nas novas escalas.')"{% endif %}>
+                    {% csrf_token %}
+                    {% if m.ativo %}
+                      <button type="submit" class="btn btn-sm btn-outline-danger" {% if m.proximas %}title="Possui {{ m.proximas }} viagem(ns) agendada(s): reescale antes de desativar"{% endif %}>
+                        <i class="bi bi-pause-circle me-1"></i>Desativar
+                      </button>
+                    {% else %}
+                      <button type="submit" class="btn btn-sm btn-outline-rotaalt"><i class="bi bi-play-circle me-1"></i>Ativar</button>
+                    {% endif %}
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card-body p-4 text-center text-muted small">Nenhum motorista vinculado à cooperativa.</div>
+    {% endif %}
+  </div>
+
+  <!-- Frota -->
+  <div class="card shadow-sm border-0 overflow-hidden">
+    <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">
+      <h2 class="h6 mb-0"><i class="bi bi-bus-front text-rotaalt me-2"></i>Frota</h2>
+      <span class="ra-badge ra-badge-info ra-tabular">{{ veiculos|length }} veículo(s) · {{ capacidade_total }} lugares ativos</span>
+    </div>
+    {% if veiculos %}
+      <div class="table-responsive">
+        <table class="table table-hover ra-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Placa</th>
+              <th>Modelo</th>
+              <th>Tipo</th>
+              <th class="text-center">Lugares</th>
+              <th class="text-center">Ano</th>
+              <th class="text-center">Viagens</th>
+              <th class="text-center">Próximas</th>
+              <th>Status</th>
+              <th class="text-end">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in veiculos %}
+              <tr>
+                <td><span class="ra-time-pill">{{ v.placa }}</span></td>
+                <td class="fw-semibold text-dark">{{ v.modelo }}</td>
+                <td class="small">{{ v.get_tipo_display }}</td>
+                <td class="text-center ra-tabular">{{ v.capacidade }}</td>
+                <td class="text-center ra-tabular">{{ v.ano|default:"—" }}</td>
+                <td class="text-center ra-tabular">{{ v.total_viagens }}</td>
+                <td class="text-center ra-tabular">{{ v.proximas }}</td>
+                <td>
+                  {% if v.ativo %}
+                    <span class="ra-badge ra-badge-success">Ativo</span>
+                  {% else %}
+                    <span class="ra-badge ra-badge-danger">Inativo</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <form method="post" action="{% url 'transporte:alternar_veiculo_gestor' v.id %}" class="d-inline"
+                        {% if v.ativo %}onsubmit="return confirm('Desativar o veículo {{ v.placa }}? Ele deixará de aparecer nas novas escalas.')"{% endif %}>
+                    {% csrf_token %}
+                    {% if v.ativo %}
+                      <button type="submit" class="btn btn-sm btn-outline-danger" {% if v.proximas %}title="Possui {{ v.proximas }} viagem(ns) agendada(s): troque o veículo antes de desativar"{% endif %}>
+                        <i class="bi bi-pause-circle me-1"></i>Desativar
+                      </button>
+                    {% else %}
+                      <button type="submit" class="btn btn-sm btn-outline-rotaalt"><i class="bi bi-play-circle me-1"></i>Ativar</button>
+                    {% endif %}
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card-body p-4 text-center text-muted small">Nenhum veículo cadastrado para a cooperativa.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Viagem da Cooperativa | RotaAlt{% endblock %}
+
+{% block conteudo %}
+<div class="container">
+  <div class="mb-3">
+    <a href="{% url 'transporte:painel_gestor' %}" class="btn btn-outline-ink btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Voltar à operação
+    </a>
+  </div>
+
+  <!-- Cabeçalho da viagem -->
+  <div class="card shadow-sm border-0 mb-4 overflow-hidden">
+    <div class="ra-detail-hero">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <span class="ra-badge ra-badge-coop">{{ operador.sigla }}</span>
+        {% include "transporte/includes/status_viagem.html" with status=viagem.status %}
+        <span class="ra-badge ra-badge-vehicle">{{ viagem.veiculo.modelo }} · {{ viagem.veiculo.placa }}</span>
+      </div>
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <h1 class="h3 mb-1">{{ viagem.rota.nome }}</h1>
+        {% if viagem.status == 'agendada' %}
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'transporte:editar_viagem_gestor' viagem.id %}" class="btn btn-outline-ink btn-sm">
+              <i class="bi bi-pencil me-1"></i>Editar / Reescalar
+            </a>
+            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="collapse" data-bs-target="#painel-cancelar" aria-expanded="false" aria-controls="painel-cancelar">
+              <i class="bi bi-x-octagon me-1"></i>Cancelar viagem
+            </button>
+          </div>
+        {% endif %}
+      </div>
+      <div class="small text-muted ra-tabular">
+        <i class="bi bi-calendar-event me-1"></i>{{ viagem.data_hora_saida|naturalday }} ({{ viagem.data_hora_saida|date:"d/m/Y" }}) às <strong>{{ viagem.data_hora_saida|date:"H:i" }}</strong>
+        {% if viagem.data_hora_chegada %} · Chegada em <strong>{{ viagem.data_hora_chegada|date:"d/m/Y H:i" }}</strong>{% endif %}
+        · Motorista: <strong>{{ viagem.motorista.perfil.usuario.get_full_name|default:viagem.motorista.perfil.usuario.username }}</strong>
+        {% if viagem.motorista.perfil.telefone %}
+          (<a href="tel:{{ viagem.motorista.perfil.telefone }}" class="text-decoration-none">{{ viagem.motorista.perfil.telefone }}</a>)
+        {% endif %}
+      </div>
+    </div>
+
+    {% if viagem.status == 'agendada' %}
+      <!-- Confirmação de cancelamento (exige motivo) -->
+      <div class="collapse" id="painel-cancelar">
+        <div class="border-bottom bg-danger-subtle p-4">
+          <form method="post" action="{% url 'transporte:cancelar_viagem_gestor' viagem.id %}"
+                onsubmit="return confirm('Cancelar esta viagem? As {{ reservas_ativas|length }} reserva(s) confirmadas também serão canceladas.')">
+            {% csrf_token %}
+            <h2 class="h6 text-danger mb-2"><i class="bi bi-exclamation-triangle me-1"></i>Cancelar viagem</h2>
+            <p class="small mb-2">
+              A viagem sai da lista de reservas e as reservas confirmadas dos passageiros são canceladas automaticamente.
+              Essa ação não pode ser desfeita.
+            </p>
+            <label for="{{ cancelar_form.motivo.id_for_label }}" class="form-label small fw-semibold">{{ cancelar_form.motivo.label }}</label>
+            {{ cancelar_form.motivo }}
+            <div class="form-text small">{{ cancelar_form.motivo.help_text }}</div>
+            <div class="d-flex justify-content-end gap-2 mt-3">
+              <button type="button" class="btn btn-outline-ink btn-sm" data-bs-toggle="collapse" data-bs-target="#painel-cancelar">Voltar</button>
+              <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-x-octagon me-1"></i>Confirmar cancelamento</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card-body p-4">
+      <div class="row g-3">
+        <div class="col-6 col-md-3">
+          <div class="ra-info-tile text-center">
+            <small class="text-muted d-block">Ocupação</small>
+            <strong class="fs-4 text-rotaalt ra-tabular">{{ ocupacao }}%</strong>
+            <small class="d-block text-muted ra-tabular">{{ viagem.vagas_disponiveis }}/{{ viagem.veiculo.capacidade }} livres</small>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ra-info-tile text-center">
+            <small class="text-muted d-block">Vagas reservadas</small>
+            <strong class="fs-4 text-dark ra-tabular">{{ total_reservado }}</strong>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ra-info-tile text-center">
+            <small class="text-muted d-block">Embarcados</small>
+            <strong class="fs-4 ra-tabular" style="color: var(--ra-green-700);">{{ total_embarcado }}</strong>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ra-info-tile text-center">
+            <small class="text-muted d-block">Receita das reservas</small>
+            <strong class="fs-4 ra-tabular" style="color: var(--ra-green-700);">R$ {{ receita|floatformat:2|intcomma }}</strong>
+            <small class="d-block text-muted ra-tabular">Tarifa R$ {{ viagem.preco }}</small>
+          </div>
+        </div>
+      </div>
+      {% if viagem.observacoes %}
+        <div class="alert alert-light border small mt-3 mb-0">
+          <i class="bi bi-megaphone me-1 text-rotaalt"></i><strong>Aviso aos passageiros:</strong> {{ viagem.observacoes }}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <!-- Passageiros -->
+      <div class="card shadow-sm border-0 mb-4 overflow-hidden">
+        <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">
+          <h2 class="h6 mb-0"><i class="bi bi-people-fill text-rotaalt me-2"></i>Passageiros</h2>
+          <span class="ra-badge ra-badge-info ra-tabular">{{ reservas_ativas|length }} reserva(s)</span>
+        </div>
+        {% if reservas_ativas %}
+          <div class="table-responsive">
+            <table class="table table-hover ra-table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Passageiro / Contato</th>
+                  <th class="text-center">Vagas</th>
+                  <th>Valor</th>
+                  <th>Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for res in reservas_ativas %}
+                  <tr>
+                    <td>
+                      <div class="fw-bold text-dark">{{ res.passageiro.get_full_name|default:res.passageiro.username }}</div>
+                      <div class="small text-muted ra-tabular">
+                        {% if res.passageiro.perfil.telefone %}
+                          <a href="tel:{{ res.passageiro.perfil.telefone }}" class="text-decoration-none">{{ res.passageiro.perfil.telefone }}</a>
+                        {% else %}
+                          Sem telefone
+                        {% endif %}
+                        · reservou {{ res.data_reserva|date:"d/m/Y H:i" }}
+                      </div>
+                    </td>
+                    <td class="text-center fw-bold ra-tabular">{{ res.quantidade_vagas }}</td>
+                    <td class="fw-semibold ra-tabular">R$ {{ res.valor_total }}</td>
+                    <td>
+                      {% if res.status == 'utilizada' %}
+                        <span class="ra-badge ra-badge-success"><span class="ra-status-dot"></span>Embarcou</span>
+                      {% else %}
+                        <span class="ra-badge ra-badge-info"><span class="ra-status-dot"></span>Confirmada</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="card-body p-4 text-center text-muted small">Nenhum passageiro reservou vaga nesta viagem.</div>
+        {% endif %}
+      </div>
+
+      <!-- Cancelamentos -->
+      <div class="card shadow-sm border-0 mb-4 overflow-hidden">
+        <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">
+          <h2 class="h6 mb-0"><i class="bi bi-x-circle text-danger me-2"></i>Reservas canceladas</h2>
+          <span class="ra-badge ra-badge-danger ra-tabular">{{ reservas_canceladas|length }}</span>
+        </div>
+        {% if reservas_canceladas %}
+          <ul class="list-group list-group-flush">
+            {% for c in reservas_canceladas %}
+              <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+                <div>
+                  <strong class="text-dark d-block">{{ c.passageiro.get_full_name|default:c.passageiro.username }}</strong>
+                  <small class="text-muted ra-tabular">
+                    {{ c.quantidade_vagas }} vaga(s){% if c.data_cancelamento %} · cancelada em {{ c.data_cancelamento|date:"d/m/Y H:i" }}{% endif %}
+                  </small>
+                </div>
+                <span class="ra-badge ra-badge-danger">Cancelada</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="card-body p-3 text-muted small text-center">Nenhum cancelamento nesta viagem.</div>
+        {% endif %}
+      </div>
+
+      <!-- Avaliações da viagem -->
+      <div class="card shadow-sm border-0 overflow-hidden">
+        <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">
+          <h2 class="h6 mb-0"><i class="bi bi-star text-warning me-2"></i>Avaliações desta viagem</h2>
+          {% if media_viagem %}
+            <span class="ra-badge ra-badge-warning ra-tabular"><i class="bi bi-star-fill me-1"></i>{{ media_viagem|floatformat:1 }}</span>
+          {% endif %}
+        </div>
+        {% if avaliacoes %}
+          <ul class="list-group list-group-flush">
+            {% for av in avaliacoes %}
+              <li class="list-group-item py-3 px-4">
+                <div class="d-flex justify-content-between gap-2">
+                  <strong class="text-dark small">{{ av.passageiro.first_name|default:av.passageiro.username }}</strong>
+                  <span class="ra-badge ra-badge-warning ra-tabular"><i class="bi bi-star-fill me-1"></i>{{ av.nota }}/5</span>
+                </div>
+                <p class="mb-0 small text-secondary">{% if av.comentario %}"{{ av.comentario }}"{% else %}<em>Sem comentário.</em>{% endif %}</p>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="card-body p-3 text-muted small text-center">Nenhuma avaliação recebida.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Paradas e progresso -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 overflow-hidden">
+        <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">
+          <h2 class="h6 mb-0"><i class="bi bi-signpost-split me-2 text-rotaalt"></i>Paradas do trajeto</h2>
+          <span class="ra-badge ra-badge-info ra-tabular">{{ paradas_concluidas_ids|length }}/{{ paradas|length }}</span>
+        </div>
+        <div class="card-body p-4">
+          {% if paradas %}
+            <div class="d-flex flex-column gap-2">
+              {% for pr in paradas %}
+                <div class="d-flex justify-content-between align-items-center gap-2 p-2 rounded-3 border {% if pr.parada.id in paradas_concluidas_ids %}bg-success-subtle border-success-subtle{% else %}bg-white{% endif %}">
+                  <span class="fw-bold text-dark small">{{ pr.ordem }}º · {{ pr.parada.nome }}</span>
+                  {% if pr.parada.id in paradas_concluidas_ids %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">Já passou</span>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+            <p class="small text-muted mt-3 mb-0">O progresso é atualizado pelo motorista durante a viagem.</p>
+          {% else %}
+            <p class="text-muted small mb-0">Nenhuma parada cadastrada para esta rota.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

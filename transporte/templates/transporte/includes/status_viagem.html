@@ -1,0 +1,9 @@
+{% if status == 'agendada' %}
+  <span class="ra-badge ra-badge-info"><span class="ra-status-dot"></span>Agendada</span>
+{% elif status == 'em_andamento' %}
+  <span class="ra-badge ra-badge-warning"><span class="ra-status-dot"></span>Em andamento</span>
+{% elif status == 'concluida' %}
+  <span class="ra-badge ra-badge-success"><span class="ra-status-dot"></span>Concluída</span>
+{% else %}
+  <span class="ra-badge ra-badge-danger">Cancelada</span>
+{% endif %}
