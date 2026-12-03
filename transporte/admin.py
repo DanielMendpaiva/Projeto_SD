@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Operador, Veiculo, Motorista, Parada, Rota, ParadaRota, Viagem
+from .models import Operador, Veiculo, Motorista, Gestor, Parada, Rota, ParadaRota, Viagem
 from reservas.admin import ReservaInline, AvaliacaoInline
 
 
@@ -17,6 +17,14 @@ class MotoristaInline(admin.TabularInline):
     model = Motorista
     extra = 0
     fields = ('perfil', 'cnh', 'categoria_cnh', 'ativo')
+    raw_id_fields = ('perfil',)
+
+
+class GestorInline(admin.TabularInline):
+    """Gestores inline dentro do Operador."""
+    model = Gestor
+    extra = 0
+    fields = ('perfil', 'cargo', 'ativo')
     raw_id_fields = ('perfil',)
 
 
@@ -51,7 +59,7 @@ class OperadorAdmin(admin.ModelAdmin):
     list_display = ('nome', 'cnpj', 'telefone', 'email', 'ativo', 'criado_em')
     list_filter = ('ativo', 'criado_em')
     search_fields = ('nome', 'cnpj', 'email')
-    inlines = [VeiculoInline, MotoristaInline, RotaInlineOperador]
+    inlines = [VeiculoInline, MotoristaInline, GestorInline, RotaInlineOperador]
     fieldsets = (
         ('Identificação', {
             'fields': ('nome', 'cnpj')
@@ -100,6 +108,24 @@ class MotoristaAdmin(admin.ModelAdmin):
         }),
         ('Status', {
             'fields': ('ativo',)
+        }),
+    )
+
+
+
+@admin.register(Gestor)
+class GestorAdmin(admin.ModelAdmin):
+    list_display = ('__str__', 'operador', 'cargo', 'ativo', 'criado_em')
+    list_filter = ('ativo', 'operador')
+    search_fields = ('perfil__usuario__first_name', 'perfil__usuario__last_name', 'perfil__usuario__username')
+    raw_id_fields = ('perfil',)
+    list_select_related = ('perfil__usuario', 'operador')
+    fieldsets = (
+        ('Vínculo', {
+            'fields': ('perfil', 'operador')
+        }),
+        ('Função', {
+            'fields': ('cargo', 'ativo')
         }),
     )
 

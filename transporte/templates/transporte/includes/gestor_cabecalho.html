@@ -1,0 +1,25 @@
+{# Cabeçalho comum da área do gestor: cooperativa + navegação entre as telas #}
+<div class="ra-page-header">
+  <div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <span class="ra-badge ra-badge-coop">{{ operador.sigla }}</span>
+      <span class="ra-badge ra-badge-info">{{ gestor.cargo|default:"Gestor" }}</span>
+    </div>
+    <h1 class="h3 mb-1">{{ titulo_pagina }}</h1>
+    <p class="text-muted small mb-0">{{ operador.nome }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'transporte:painel_gestor' %}" class="btn btn-sm {% if aba == 'painel' %}btn-rotaalt{% else %}btn-outline-ink{% endif %}">
+      <i class="bi bi-speedometer2 me-1"></i>Operação
+    </a>
+    <a href="{% url 'transporte:equipe_gestor' %}" class="btn btn-sm {% if aba == 'equipe' %}btn-rotaalt{% else %}btn-outline-ink{% endif %}">
+      <i class="bi bi-people me-1"></i>Motoristas e Frota
+    </a>
+    <a href="{% url 'transporte:avaliacoes_gestor' %}" class="btn btn-sm {% if aba == 'avaliacoes' %}btn-rotaalt{% else %}btn-outline-ink{% endif %}">
+      <i class="bi bi-star me-1"></i>Avaliações
+    </a>
+    <a href="{% url 'transporte:agendar_viagem_gestor' %}" class="btn btn-sm btn-outline-rotaalt">
+      <i class="bi bi-plus-circle me-1"></i>Agendar viagem
+    </a>
+  </div>
+</div>
