@@ -79,6 +79,7 @@ Conta 3:
 - Nome:    Marcos Gestor
 - Senha:   senha123
 - Cooperativa: COOTRANSVALE
+- Painel:  http://localhost:8000/gestor/ (acesso somente aos dados da própria cooperativa)
 
 
 5. USUÁRIOS GERADOS DINAMICAMENTE PELO FAKER

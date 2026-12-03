@@ -1,0 +1,21 @@
+{% if pagina.has_other_pages %}
+  <nav aria-label="Paginação" class="mt-4">
+    <ul class="pagination justify-content-center flex-wrap">
+      {% if pagina.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ pagina.previous_page_number }}{% if filtros_qs %}&{{ filtros_qs }}{% endif %}">Anterior</a></li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+      {% endif %}
+      {% for num in pagina.paginator.page_range %}
+        <li class="page-item {% if pagina.number == num %}active{% endif %}">
+          <a class="page-link" href="?page={{ num }}{% if filtros_qs %}&{{ filtros_qs }}{% endif %}">{{ num }}</a>
+        </li>
+      {% endfor %}
+      {% if pagina.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ pagina.next_page_number }}{% if filtros_qs %}&{{ filtros_qs }}{% endif %}">Próxima</a></li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">Próxima</span></li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Avaliações da Cooperativa | RotaAlt{% endblock %}
+
+{% block conteudo %}
+<div class="container">
+  {% with titulo_pagina="Avaliações dos passageiros" aba="avaliacoes" %}
+    {% include "transporte/includes/gestor_cabecalho.html" %}
+  {% endwith %}
+
+  <div class="row g-4">
+    <!-- Resumo e distribuição das notas -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4 text-center">
+          <small class="text-muted">Nota média da cooperativa</small>
+          <div class="fs-1 fw-extrabold text-dark ra-tabular">
+            {% if resumo.media %}
+              <i class="bi bi-star-fill text-warning me-1"></i>{{ resumo.media|floatformat:1 }}
+            {% else %}
+              <span class="fs-5 text-muted">Sem avaliações</span>
+            {% endif %}
+          </div>
+          <small class="text-muted ra-tabular">{{ resumo.total }} avaliação(ões)</small>
+
+          <div class="d-flex flex-column gap-2 mt-4 text-start">
+            {% for d in distribuicao %}
+              <a href="?nota={{ d.nota }}{% if motorista_filtro %}&motorista={{ motorista_filtro }}{% endif %}" class="d-flex align-items-center gap-2 small text-decoration-none text-dark">
+                <span class="ra-tabular" style="width: 2.5rem;">{{ d.nota }} <i class="bi bi-star-fill text-warning"></i></span>
+                <div class="progress flex-grow-1" style="height: 8px;" role="progressbar" aria-label="{{ d.nota }} estrelas" aria-valuenow="{{ d.percentual }}" aria-valuemin="0" aria-valuemax="100">
+                  <div class="progress-bar bg-warning" style="width: {{ d.percentual }}%;"></div>
+                </div>
+                <span class="text-muted ra-tabular" style="width: 2rem;">{{ d.qtd }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+          <form method="get" class="d-flex flex-column gap-2">
+            <label for="filtro-motorista" class="small fw-semibold text-muted">Motorista</label>
+            <select id="filtro-motorista" name="motorista" class="form-select form-select-sm">
+              <option value="">Todos os motoristas</option>
+              {% for m in motoristas_coop %}
+                <option value="{{ m.id }}" {% if motorista_filtro == m.id|stringformat:"s" %}selected{% endif %}>
+                  {{ m.perfil.usuario.get_full_name|default:m.perfil.usuario.username }}
+                </option>
+              {% endfor %}
+            </select>
+            <label for="filtro-nota" class="small fw-semibold text-muted">Nota</label>
+            <select id="filtro-nota" name="nota" class="form-select form-select-sm">
+              <option value="">Todas as notas</option>
+              {% for n in "54321" %}
+                <option value="{{ n }}" {% if nota_filtro == n %}selected{% endif %}>{{ n }} estrela(s)</option>
+              {% endfor %}
+            </select>
+            <div class="d-flex gap-2 mt-1">
+              <button type="submit" class="btn btn-sm btn-outline-rotaalt flex-grow-1">Filtrar</button>
+              <a href="{% url 'transporte:avaliacoes_gestor' %}" class="btn btn-sm btn-outline-ink">Limpar</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lista de avaliações -->
+    <div class="col-lg-8">
+      {% if avaliacoes %}
+        <div class="d-flex flex-column gap-3">
+          {% for av in avaliacoes %}
+            <div class="card shadow-sm border-0 p-4">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div>
+                  <a href="{% url 'transporte:viagem_gestor' av.viagem_id %}" class="fw-bold text-dark text-decoration-none d-block">{{ av.viagem.rota.nome }}</a>
+                  <small class="text-muted">
+                    Motorista: {{ av.viagem.motorista.perfil.usuario.get_full_name|default:av.viagem.motorista.perfil.usuario.username }}
+                    · Passageiro: {{ av.passageiro.first_name|default:av.passageiro.username }}
+                    · {{ av.criada_em|naturalday }}
+                  </small>
+                </div>
+                <span class="ra-badge ra-badge-warning ra-tabular"><i class="bi bi-star-fill me-1"></i>{{ av.nota }}/5</span>
+              </div>
+              <p class="mb-0 small text-secondary">{% if av.comentario %}"{{ av.comentario }}"{% else %}<em>Sem comentário escrito.</em>{% endif %}</p>
+            </div>
+          {% endfor %}
+        </div>
+        {% include "transporte/includes/gestor_paginacao.html" with pagina=avaliacoes %}
+      {% else %}
+        <div class="card p-5 text-center text-muted small">Nenhuma avaliação encontrada para este filtro.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

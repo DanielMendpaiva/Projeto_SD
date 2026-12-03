@@ -16,7 +16,7 @@ from django.utils import timezone
 from faker import Faker
 
 from contas.models import Perfil
-from transporte.models import Operador, Veiculo, Motorista, Parada, Rota, ParadaRota, Viagem
+from transporte.models import Operador, Veiculo, Motorista, Gestor, Parada, Rota, ParadaRota, Viagem
 from reservas.models import Reserva, Avaliacao
 
 fake = Faker('pt_BR')
@@ -32,6 +32,7 @@ def limpar_banco():
     Rota.objects.all().delete()
     Parada.objects.all().delete()
     Motorista.objects.all().delete()
+    Gestor.objects.all().delete()
     Veiculo.objects.all().delete()
     Operador.objects.all().delete()
     Perfil.objects.all().delete()
@@ -288,7 +289,7 @@ def criar_veiculos(operadores, quantidade=80):
     ]
     veiculos = []
     placas_usadas = set()
-    for _ in range(quantidade):
+    for i in range(quantidade):
         tipo = random.choice(['van', 'van', 'van', 'micro_onibus', 'lotacao'])
         if tipo == 'van':
             modelo = random.choice(modelos_van)
@@ -307,14 +308,16 @@ def criar_veiculos(operadores, quantidade=80):
                 placas_usadas.add(placa)
                 break
 
+        # Os primeiros veículos são distribuídos em rodízio para nenhuma cooperativa ficar sem frota
+        operador = operadores[i % len(operadores)] if i < 2 * len(operadores) else random.choice(operadores)
         veiculo = Veiculo.objects.create(
-            operador=random.choice(operadores),
+            operador=operador,
             placa=placa,
             modelo=modelo,
             tipo=tipo,
             capacidade=capacidade,
             ano=random.randint(2015, 2025),
-            ativo=random.choice([True, True, True, False]),
+            ativo=True if i < 2 * len(operadores) else random.choice([True, True, True, False]),
         )
         veiculos.append(veiculo)
     print(f'  {len(veiculos)} veículos criados.')
@@ -334,7 +337,7 @@ def criar_motoristas(operadores, usuarios):
         'motorista.jose': '34567890123',
     }
 
-    for perfil in perfis_motorista:
+    for i, perfil in enumerate(perfis_motorista):
         uname = perfil.usuario.username
         if uname in cnhs_fixas:
             cnh = cnhs_fixas[uname]
@@ -347,10 +350,12 @@ def criar_motoristas(operadores, usuarios):
                     cnhs_usadas.add(cnh)
                     break
             ativo = random.choice([True, True, True, False])
+        if i < len(operadores):
+            ativo = True
 
         motorista = Motorista.objects.create(
             perfil=perfil,
-            operador=random.choice(operadores),
+            operador=operadores[i % len(operadores)] if i < len(operadores) else random.choice(operadores),
             cnh=cnh,
             categoria_cnh=random.choice(['D', 'D', 'E']),
             ativo=ativo,
@@ -358,6 +363,30 @@ def criar_motoristas(operadores, usuarios):
         motoristas.append(motorista)
     print(f'  {len(motoristas)} motoristas criados.')
     return motoristas
+
+
+
+def criar_gestores(operadores_map):
+    """Vincula cada usuário com perfil de gestor a uma única cooperativa."""
+    print('Criando gestores de cooperativas...')
+    operadores = list(operadores_map.values())
+    gestores_fixos = {'gestor.coop': 'COOTRANSVALE'}
+    cargos = ['Gestor de operações', 'Coordenador de tráfego', 'Presidente da cooperativa']
+
+    gestores = []
+    # Apenas usuários comuns (o superusuário admin não é gestor de cooperativa)
+    perfis_gestor = Perfil.objects.filter(tipo='gestor', usuario__is_superuser=False).select_related('usuario')
+    for perfil in perfis_gestor:
+        sigla = gestores_fixos.get(perfil.usuario.username)
+        operador = operadores_map.get(sigla) if sigla else random.choice(operadores)
+        gestor = Gestor.objects.create(
+            perfil=perfil,
+            operador=operador,
+            cargo=cargos[0] if sigla else random.choice(cargos),
+        )
+        gestores.append(gestor)
+    print(f'  {len(gestores)} gestores vinculados às cooperativas.')
+    return gestores
 
 
 # ── Rotas Oficiais do Vale do São Francisco ──────────────────
@@ -639,8 +668,11 @@ def criar_viagens(rotas, precos_rotas, veiculos, motoristas, quantidade=120):
     
     for _ in range(quantidade):
         rota = random.choice(rotas)
-        veiculo = random.choice(veiculos)
-        motorista = random.choice(motoristas)
+        # Cada cooperativa opera suas linhas com a própria frota e os próprios motoristas
+        veiculos_coop = [v for v in veiculos if v.operador_id == rota.operador_id and v.ativo]
+        motoristas_coop = [m for m in motoristas if m.operador_id == rota.operador_id and m.ativo]
+        veiculo = random.choice(veiculos_coop or veiculos)
+        motorista = random.choice(motoristas_coop or motoristas)
         preco_oficial = precos_rotas.get(rota.id, Decimal('25.00'))
 
         # Distribui partidas entre os próximos 15 dias e os últimos 5 dias
@@ -651,8 +683,11 @@ def criar_viagens(rotas, precos_rotas, veiculos, motoristas, quantidade=120):
 
         if dias_offset < 0:
             status = random.choice(['concluida', 'concluida', 'cancelada'])
-        else:
+        elif dias_offset == 0:
+            # Só viagens de hoje podem estar em andamento
             status = random.choice(['agendada', 'agendada', 'agendada', 'em_andamento'])
+        else:
+            status = 'agendada'
 
         data_chegada = None
         if status == 'concluida':
@@ -675,7 +710,7 @@ def criar_viagens(rotas, precos_rotas, veiculos, motoristas, quantidade=120):
     carlos = next((m for m in motoristas if m.perfil.usuario.username == 'motorista.carlos'), None)
     if carlos:
         veic_carlos = next((v for v in veiculos if v.operador == carlos.operador and v.ativo), veiculos[0])
-        rota_carlos = rotas[0]
+        rota_carlos = next((r for r in rotas if r.operador_id == carlos.operador_id), rotas[0])
         viagem_hoje = Viagem.objects.create(
             rota=rota_carlos,
             veiculo=veic_carlos,
@@ -835,6 +870,7 @@ def main():
     operadores_lista = list(operadores_map.values())
     veiculos = criar_veiculos(operadores_lista, 40)
     motoristas = criar_motoristas(operadores_lista, usuarios)
+    criar_gestores(operadores_map)
     paradas = criar_paradas()
     rotas, precos_rotas = criar_rotas(operadores_map, paradas)
     viagens = criar_viagens(rotas, precos_rotas, veiculos, motoristas, 120)
@@ -850,6 +886,7 @@ def main():
     print(f'  Operadores:  {Operador.objects.count()}')
     print(f'  Veículos:    {Veiculo.objects.count()}')
     print(f'  Motoristas:  {Motorista.objects.count()}')
+    print(f'  Gestores:    {Gestor.objects.count()}')
     print(f'  Paradas:     {Parada.objects.count()}')
     print(f'  Rotas:       {Rota.objects.count()}')
     print(f'  Viagens:     {Viagem.objects.count()}')

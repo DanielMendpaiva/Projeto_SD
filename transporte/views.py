@@ -8,6 +8,7 @@ from django.db.models import Avg, Sum
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
 
+from contas.acesso import painel_da_conta
 from reservas.models import Avaliacao, Reserva
 from .models import Motorista, Parada, Viagem, Rota, Veiculo
 
@@ -112,8 +113,9 @@ def montar_faixa_datas(data_str):
 
 def home(request):
     """Pagina inicial: mostra o formulario de busca e as proximas viagens."""
-    if request.user.is_authenticated and _obter_motorista(request):
-        return redirect('transporte:painel_motorista')
+    painel = painel_da_conta(request.user)
+    if painel:
+        return redirect(painel)
 
     viagens = Viagem.objects.filter(status='agendada').select_related(
         'rota__operador', 'veiculo'
@@ -129,8 +131,9 @@ def home(request):
 
 def lista_viagens(request):
     """Lista as viagens com busca direcional (origem -> destino), data de ida e volta opcional."""
-    if request.user.is_authenticated and _obter_motorista(request):
-        return redirect('transporte:painel_motorista')
+    painel = painel_da_conta(request.user)
+    if painel:
+        return redirect(painel)
 
     origem = request.GET.get('origem', '').strip()
     destino = request.GET.get('destino', '').strip()
@@ -174,8 +177,9 @@ def lista_viagens(request):
 
 def detalhe_viagem(request, viagem_id):
     """Exibe todos os dados de uma viagem, paradas e onde o motorista já passou."""
-    if request.user.is_authenticated and _obter_motorista(request):
-        return redirect('transporte:painel_motorista')
+    painel = painel_da_conta(request.user)
+    if painel:
+        return redirect(painel)
 
     viagem = get_object_or_404(Viagem, id=viagem_id)
     paradas = list(viagem.rota.paradas_ordenadas.select_related('parada').order_by('ordem'))

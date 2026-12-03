@@ -25,7 +25,7 @@
   <!-- Navbar Global -->
   <nav class="navbar navbar-expand-lg navbar-light navbar-rotaalt sticky-top">
     <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="{% if user.is_authenticated and user.perfil.tipo == 'motorista' %}{% url 'transporte:painel_motorista' %}{% else %}{% url 'transporte:home' %}{% endif %}">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{% if area_conta == 'motorista' %}{% url 'transporte:painel_motorista' %}{% elif area_conta == 'gestor' %}{% url 'transporte:painel_gestor' %}{% else %}{% url 'transporte:home' %}{% endif %}">
         <span class="ra-brand-mark" aria-hidden="true">
           <i class="bi bi-bus-front-fill"></i>
         </span>
@@ -38,7 +38,7 @@
 
       <div class="collapse navbar-collapse" id="navbarRotaAlt">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1">
-          {% if user.is_authenticated and user.perfil.tipo == 'motorista' %}
+          {% if area_conta == 'motorista' %}
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'painel_motorista' or request.resolver_match.url_name == 'operacao_viagem' %}active{% endif %}" href="{% url 'transporte:painel_motorista' %}">
               <i class="bi bi-speedometer2 me-1"></i>Painel do Motorista
@@ -47,6 +47,22 @@
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'avaliacoes_motorista' %}active{% endif %}" href="{% url 'transporte:avaliacoes_motorista' %}">
               <i class="bi bi-star me-1"></i>Minhas Avaliações
+            </a>
+          </li>
+          {% elif area_conta == 'gestor' %}
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'painel_gestor' or request.resolver_match.url_name == 'viagem_gestor' %}active{% endif %}" href="{% url 'transporte:painel_gestor' %}">
+              <i class="bi bi-speedometer2 me-1"></i>Painel do Gestor
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'equipe_gestor' %}active{% endif %}" href="{% url 'transporte:equipe_gestor' %}">
+              <i class="bi bi-people me-1"></i>Motoristas e Frota
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'avaliacoes_gestor' %}active{% endif %}" href="{% url 'transporte:avaliacoes_gestor' %}">
+              <i class="bi bi-star me-1"></i>Avaliações
             </a>
           </li>
           {% else %}
@@ -139,9 +155,13 @@
         </div>
 
         <nav class="d-flex flex-wrap gap-3" aria-label="Links do rodapé">
-          {% if user.is_authenticated and user.perfil.tipo == 'motorista' %}
+          {% if area_conta == 'motorista' %}
             <a href="{% url 'transporte:painel_motorista' %}">Painel do Motorista</a>
             <a href="{% url 'transporte:avaliacoes_motorista' %}">Minhas Avaliações</a>
+          {% elif area_conta == 'gestor' %}
+            <a href="{% url 'transporte:painel_gestor' %}">Painel do Gestor</a>
+            <a href="{% url 'transporte:equipe_gestor' %}">Motoristas e Frota</a>
+            <a href="{% url 'transporte:avaliacoes_gestor' %}">Avaliações</a>
           {% else %}
             <a href="{% url 'transporte:home' %}">Início</a>
             <a href="{% url 'transporte:lista_viagens' %}">Viagens e Rotas</a>

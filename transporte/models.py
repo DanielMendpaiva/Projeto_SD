@@ -87,6 +87,34 @@ class Motorista(models.Model):
         return f'{self.perfil.usuario.get_full_name()} - CNH: {self.cnh}'
 
 
+
+class Gestor(models.Model):
+    """Gestor de cooperativa: acompanha somente a operação do seu Operador."""
+    perfil = models.OneToOneField(
+        'contas.Perfil', on_delete=models.CASCADE, related_name='gestor',
+        verbose_name='Perfil'
+    )
+    operador = models.ForeignKey(
+        Operador, on_delete=models.CASCADE, related_name='gestores',
+        verbose_name='Operador'
+    )
+    cargo = models.CharField(
+        max_length=100, blank=True, default='Gestor de operações',
+        verbose_name='Cargo'
+    )
+    ativo = models.BooleanField(default=True, verbose_name='Ativo')
+    criado_em = models.DateTimeField(auto_now_add=True, verbose_name='Criado em')
+
+    class Meta:
+        verbose_name = 'Gestor'
+        verbose_name_plural = 'Gestores'
+        ordering = ['perfil__usuario__first_name']
+
+    def __str__(self):
+        nome = self.perfil.usuario.get_full_name() or self.perfil.usuario.username
+        return f'{nome} - {self.operador.sigla}'
+
+
 class Parada(models.Model):
     """Ponto de parada de uma rota."""
     nome = models.CharField(max_length=200, verbose_name='Nome')
