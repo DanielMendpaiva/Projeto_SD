@@ -6,6 +6,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from .acesso import painel_da_conta
 from .adapters import cadastro_incompleto
 from .forms import CadastroPassageiroForm, CompletarCadastroForm
 from .models import Perfil
@@ -28,10 +29,7 @@ def cadastro_passageiro(request):
 def login_usuario(request):
     # Se o usuário já estiver logado, redireciona direto para seu painel
     if request.user.is_authenticated:
-        perfil = getattr(request.user, 'perfil', None)
-        if perfil and perfil.tipo == 'motorista' and hasattr(perfil, 'motorista'):
-            return redirect('transporte:painel_motorista')
-        return redirect('transporte:home')
+        return redirect(painel_da_conta(request.user) or 'transporte:home')
 
     if request.method == 'POST':
         form = AuthenticationForm(request, data=request.POST)
@@ -40,14 +38,11 @@ def login_usuario(request):
             login(request, usuario)
             messages.success(request, f'Bem-vindo(a), {usuario.first_name or usuario.username}!')
 
-            # Redireciona para o destino original (next), painel do motorista ou home
+            # Redireciona para o destino original (next), painel do motorista/gestor ou home
             proxima = request.GET.get('next')
             if proxima:
                 return redirect(proxima)
-            perfil = getattr(usuario, 'perfil', None)
-            if perfil and perfil.tipo == 'motorista' and hasattr(perfil, 'motorista'):
-                return redirect('transporte:painel_motorista')
-            return redirect('transporte:home')
+            return redirect(painel_da_conta(usuario) or 'transporte:home')
         else:
             messages.error(request, 'Usuário ou senha inválidos. Confira os dados informados.')
     else:
