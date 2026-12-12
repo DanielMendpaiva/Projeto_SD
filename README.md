@@ -82,6 +82,7 @@ python manage.py runserver 0.0.0.0:8000
 ## Acessando a Aplicação no Navegador
 
 Abra o navegador do seu computador e acesse:
+* **Aplicação Principal:** [http://localhost:8000/](http://localhost:8000/)
 * **Painel Administrativo:** [http://localhost:8000/admin/](http://localhost:8000/admin/)
 * **Usuário:** `admin`
 * **Senha:** `admin123`
